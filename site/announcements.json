@@ -1,7 +1,23 @@
 {
-  "version": 10,
-  "updated": "2026-11-23",
+  "version": 11,
+  "updated": "2026-11-30",
   "announcements": [
+    {
+      "id": "backend-maintenance-nov-30",
+      "tag": "Maintenance",
+      "title": "Backend is under maintenance",
+      "banner": "The Aniraku backend is currently in maintenance. Playback, downloads, and some features may be temporarily unavailable. We’re working on it — normal service will resume as soon as possible.",
+      "body": [
+        "The backend is currently undergoing maintenance.\n\nDuring this time you may experience:\n- Playback failures or buffering issues\n- Downloads that fail to start or complete\n- Temporary errors when loading servers or episodes\n\nYour account, library, history, and already-downloaded files are completely safe and will be unaffected once the maintenance is finished.\n\nWe’re actively working on restoring full service. Thank you for your patience.\n\nIf something is still broken after the maintenance window ends, mail me with the anime title + episode + SUB/DUB — that helps a lot.\n\n— the guy who still hasn't slept enough"
+      ],
+      "date": "2026-11-30",
+      "ctaLabel": "Check status / Support",
+      "ctaWeb": "https://patreon.com/ShoIslam",
+      "email": "sho.islam0311@proton.me",
+      "emailLabel": "Mail me anything — seriously",
+      "pinned": true,
+      "active": true
+    },
     {
       "id": "v5-9-3-fewer-popups",
       "tag": "Fewer launch popups",
