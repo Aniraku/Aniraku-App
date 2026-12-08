@@ -22,11 +22,11 @@
   <br>
   <a href="https://github.com/Aniraku/Aniraku-App/releases/latest">Download APK</a>
   &nbsp;
-  <a href="https://aniraku.github.io/Aniraku-App/">App Site</a>
-  &nbsp;
-  <a href="https://github.com/Aniraku/Aniraku-App/releases/tag/v5.9.3">V5.9.3 Notes</a>
-  &nbsp;
-  <a href="./SUPPORT.md">SUPPORT ANIRAKU</a>
+<a href="https://aniraku.github.io/Aniraku-App/">App Site</a>
+&nbsp;
+<a href="https://discord.gg/kFajq9R9Ft">Discord</a>
+&nbsp;
+<a href="./SUPPORT.md">SUPPORT ANIRAKU</a>
 </div>
 <br>
 
@@ -35,7 +35,9 @@
 
 > [!CAUTION]
 >If it has saved you time, a small donation keeps it up. And the library keeps growing — **missing an anime?** Email [`sho.islam0311@proton.me`](mailto:sho.islam0311@proton.me) and it'll get added.
-
+<a href="https://discord.gg/kFajq9R9Ft">
+  <img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=1e1b4b" alt="Join the Aniraku Discord" />
+</a>
 <p align="center">
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
