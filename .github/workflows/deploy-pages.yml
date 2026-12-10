@@ -12,6 +12,8 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  # Needed to delete leftover github-pages artifacts when a run is retried.
+  actions: write
 
 concurrency:
   group: "pages"
@@ -27,6 +29,19 @@ jobs:
     steps:
       - name: Check out public source
         uses: actions/checkout@v4
+      # Re-running a Pages workflow uploads a second artifact with the same
+      # name; deploy-pages then fails with "Multiple artifacts named
+      # github-pages". Clear this run's old artifacts before uploading anew.
+      - name: Remove stale Pages artifacts from earlier attempts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifacts=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts" --jq '.artifacts[] | select(.name == "github-pages") | .id' || true)
+          for id in $artifacts; do
+            echo "Deleting stale github-pages artifact ${id}"
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}" >/dev/null
+          done
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
