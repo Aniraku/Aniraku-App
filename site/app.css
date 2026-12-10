@@ -201,20 +201,21 @@ code{font-family:var(--mono)}
 .support-prompt{display:none}
 .support-crypto{display:flex;flex-direction:column;gap:.4rem}
 
-/* Binance Pay card — Binance UI: #0B0E11 surface, #F0B90B accent */
-.binance-card{background:linear-gradient(160deg,#12161c,#0b0e11);border-color:rgba(240,185,11,.35)}
-.binance-card::before{background:linear-gradient(135deg,rgba(240,185,11,.09),transparent 55%)}
-.binance-tag{color:#0b0e11!important;background:#f0b90b;border-radius:99px;padding:.25rem .6rem}
-.binance-name{color:#f0b90b!important}
-.binance-uid{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:1rem;padding:.9rem 1rem;background:#0b0e11;border:1px solid rgba(240,185,11,.3);border-radius:var(--r-md)}
-.binance-uid span{display:block;color:#848e9c;font:700 .5rem/1 var(--mono);letter-spacing:.1em;margin-bottom:.35rem}
-.binance-uid b{font:700 1.25rem/1 var(--mono);letter-spacing:.04em;color:#f0b90b}
-.binance-copy{flex:none;padding:.7rem 1rem;min-height:42px;border:none;border-radius:var(--r-sm);background:#f0b90b;color:#0b0e11;font:700 .58rem/1 var(--mono);letter-spacing:.06em;cursor:pointer;transition:filter .2s var(--ease),transform .2s var(--ease)}
-.binance-copy:hover{filter:brightness(1.08)}
-.binance-copy:active{transform:scale(.96)}
-.binance-steps{list-style:none;margin:1rem 0 0;padding:0;display:flex;flex-direction:column;gap:.45rem}
-.binance-steps li{color:#848e9c;font-size:.78rem;line-height:1.5}
-.binance-steps li b{color:#eaecef}
+/* USDT card — BSC/BEP20 green accent */
+.usdt-card{background:linear-gradient(160deg,#101713,#0b0e0c);border-color:rgba(150,211,123,.28)}
+.usdt-card::before{background:linear-gradient(135deg,rgba(150,211,123,.07),transparent 55%)}
+.usdt-tag{color:var(--black)!important;background:var(--green);border-radius:99px;padding:.25rem .6rem}
+.usdt-name{color:var(--green)!important}
+.usdt-address{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-top:1rem;padding:.9rem 1rem;background:var(--black);border:1px solid rgba(150,211,123,.28);border-radius:var(--r-md)}
+.usdt-address span{display:block;color:var(--dim);font:700 .5rem/1 var(--mono);letter-spacing:.1em;margin-bottom:.45rem}
+.usdt-address b{font:700 .62rem/1.5 var(--mono);letter-spacing:.01em;color:var(--white);word-break:break-all}
+.usdt-copy{flex:none;padding:.7rem 1rem;min-height:42px;border:none;border-radius:var(--r-sm);background:var(--green);color:var(--black);font:700 .58rem/1 var(--mono);letter-spacing:.06em;cursor:pointer;transition:filter .2s var(--ease),transform .2s var(--ease)}
+.usdt-copy:hover{filter:brightness(1.06)}
+.usdt-copy:active{transform:scale(.96)}
+.usdt-steps{list-style:none;margin:1rem 0 0;padding:0;display:flex;flex-direction:column;gap:.45rem}
+.usdt-steps li{color:var(--dim);font-size:.78rem;line-height:1.5}
+.usdt-steps li b{color:var(--white)}
+.usdt-warning{margin-top:.9rem;color:var(--red);font:700 .5rem/1.5 var(--mono);letter-spacing:.04em}
 .copy-btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:.7rem 1rem;border:1px solid var(--line);border-radius:var(--r-sm);background:transparent;color:var(--white);font:700 .55rem/1 var(--mono);letter-spacing:.06em;cursor:pointer;transition:all .2s var(--ease)}
 .copy-btn:hover{border-color:var(--red);color:var(--red)}
 .copy-msg{min-height:1.1em;color:var(--green);font:700 .55rem/1 var(--mono)}
@@ -291,10 +292,6 @@ code{font-family:var(--mono)}
 .news-mail{color:var(--green);font:700 .6rem/1 var(--mono);letter-spacing:.06em;transition:color .2s var(--ease)}
 .news-mail:hover{color:var(--white)}
 
-/* ═══ DONATION QR ═══ */
-.binance-qr{display:block;width:150px;height:150px;background:#fff;border:1px solid var(--line);border-radius:var(--r-sm);padding:6px;object-fit:contain}
-.support-box .binance-qr{margin:1.1rem 0 0}
-.modal-qr{margin:0 auto .9rem}
 
 /* ═══ RESPONSIVE ═══ */
 @media(max-width:1080px){

@@ -7,13 +7,16 @@ const [html, script, styles] = await Promise.all([
   readFile(new URL("./app.css", import.meta.url), "utf8"),
 ]);
 
-// ─── Support section (Patreon + Binance Pay, no USDT) ───
+// ─── Support section (Patreon + USDT BEP20; Binance Pay retired) ───
 assert.ok(html.includes("https://patreon.com/ShoIslam"));
-assert.ok(html.includes("1098400042"));
+assert.ok(html.includes("0x4f30f37d12a55245b30e847bad3e2243d87f8377"));
+assert.ok(html.includes("BEP20"));
+assert.ok(!html.toLowerCase().includes("binance"));
+assert.ok(!html.includes("1098400042"));
+assert.ok(!html.includes("binance-pay-qr"));
 assert.ok(html.includes("data-copy-support"));
 assert.ok(html.includes("data-support-prompt"));
 assert.ok(html.includes("ASK AGAIN IN 7 DAYS"));
-assert.ok(!html.includes("BEP20"));
 assert.match(script, /SUPPORT_PROMPT_ACTIVE_MS = 30 \* 60 \* 1000/);
 assert.match(script, /SUPPORT_PROMPT_DISMISS_MS = 7 \* 24 \* 60 \* 60 \* 1000/);
 assert.match(script, /querySelectorAll\("\.copy-btn, \[data-copy-support\]"\)/);

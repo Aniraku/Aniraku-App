@@ -16,7 +16,7 @@ The Pages site is the public, browser-native counterpart to the Android app. It 
 | Release archive | Lists past releases with version, date, and per-arch download links. | Download an older build. |
 | Release archive | Latest release expanded with per-APK rows; next 4 releases as compact rows; older releases behind a "show all" toggle; footer links to GitHub releases. | Expand the latest, browse an older entry, reveal the full archive. |
 | Docs grid | Mirrors the repo docs one-to-one: Getting Started, Privacy, Terms, DMCA, Security, Support, Contributing, Changelog — each linking to the same file on `main`. | Open the matching repo doc. |
-| Support section | Voluntary funding via Patreon and Binance Pay (UID). Support never gates features. | Open Patreon or copy the Binance UID. |
+| Support section | Voluntary funding via Patreon and USDT on BSC (BEP20). Support never gates features. | Open Patreon or copy the USDT address. |
 | FAQ | Answers installation, migration, downloads, AniSkip, provider sync, notifications, updates, privacy, and support questions. | Open a concise answer. |
 | Trust and docs panel | States FOSS distribution, free-instance latency expectations, privacy boundaries, and project documentation. | Open legal or source documentation. |
 
@@ -31,7 +31,7 @@ The palette is fixed to `#090909` black, `#141414` surface, `#1C1C1C` raised, `#
 - The site uses only committed real app captures from `site/assets/` and local source-controlled visual assets. No generated imagery, no mislabeled states. The gallery covers Home, Search, Schedule, Library, History, Alerts, Profile, Settings, and Random; the `avatar.jpg` capture (Profile with the avatar picker expanded) is reserved and must carry an avatar-specific caption if used.
 - Release actions always target the named GitHub release (`https://github.com/Aniraku/Aniraku-App/releases/download/vX.Y.Z/aniraku-vX.Y.Z-<arch>.apk`). The `universal` APK contains all architectures.
 - The package-migration warning (uninstall legacy `aniraku.anine.app`) and Android 9+ compatibility stay visible before the visitor scrolls.
-- Support copy names only live routes: Patreon and Binance Pay. Removed routes (e.g. USDT) must not reappear in copy or QR assets served by the page.
+- Support copy names only live routes: Patreon and USDT on BSC (BEP20). Removed routes (e.g. Binance Pay) must not reappear in copy or QR assets served by the page.
 - The docs grid must mirror the repo: same eight documents, same files on `main`. Never point it at a separate wiki or subdomain that can rot.
 - The archive shows the latest release expanded, 4 recent releases compact, and collapses the rest behind the toggle. Compact rows link to the GitHub release page (notes + all APKs), never to a single presumed APK.
 - The banner describes only implemented behavior. Anything the app cannot do yet must not appear on the site.

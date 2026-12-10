@@ -255,7 +255,9 @@ function initCopy() {
       const text = btn.dataset.copy || btn.getAttribute("data-copy-support");
       if (!text) return;
       navigator.clipboard.writeText(text).then(() => {
-        const msg = btn.parentElement.querySelector(".copy-msg");
+        // The status line lives beside the address row, not inside it.
+        const msg = btn.closest(".support-box, .modal-sheet")?.querySelector(".copy-msg")
+          ?? btn.parentElement.querySelector(".copy-msg");
         if (msg) {
           msg.textContent = "Copied";
           setTimeout(() => (msg.textContent = ""), 2000);
