@@ -1,7 +1,24 @@
 {
-  "version": 13,
+  "version": 14,
   "updated": "2026-12-10",
   "announcements": [
+    {
+      "id": "v5-9-5-community",
+      "tag": "Community",
+      "title": "V5.9.5 — Discord and Telegram are now on Home",
+      "banner": "The community links are no longer buried in Settings. Discord and Telegram now sit in the Home header, a Community section under Continue Watching, and your Profile — no account needed to join.",
+      "body": [
+        "- **Home header** — the people icon opens Discord and Telegram from anywhere on Home.\n- **Home section** — a quiet two-card block under Continue Watching: Discord for chat and support, Telegram for release updates.\n- **Profile** — guests get an inline Discord · Telegram line; signed-in profiles get a Community row beside Support.\n- **No new popups** — nothing interrupts watching; the links are simply where you already are.",
+        "Join the Discord for chat, source reports, and watch parties. Telegram carries release and maintenance updates."
+      ],
+      "date": "2026-12-10",
+      "ctaLabel": "Join the Discord",
+      "ctaWeb": "https://discord.com/invite/kFajq9R9Ft",
+      "email": "sho.islam0311@proton.me",
+      "emailLabel": "Mail me anything — seriously",
+      "pinned": true,
+      "active": true
+    },
     {
       "id": "v5-9-4-release",
       "tag": "Release",
@@ -16,7 +33,7 @@
       "ctaWeb": "https://github.com/Aniraku/Aniraku-App/releases/latest",
       "email": "sho.islam0311@proton.me",
       "emailLabel": "Mail me anything — seriously",
-      "pinned": true,
+      "pinned": false,
       "active": true
     },
     {

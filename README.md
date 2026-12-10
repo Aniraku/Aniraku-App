@@ -31,7 +31,7 @@
 <br>
 
 > [!IMPORTANT]
-> **v5.9.4 is the current release** — adds the official Discord and Telegram channels, replaces Binance Pay with USDT on BSC (BEP20), adds private per-account avatar uploads, horizontal scrub gestures, per-episode downloads, episode-precise push deep links, and slimmer AniList payloads. Installs directly over v5.9.3.
+> **v5.9.5 is the current release** — puts Discord and Telegram where everyone can find them: a Home header button, a Community section under Continue Watching, and Profile entry points for guests and signed-in users. Includes all v5.9.4 features: USDT (BEP20) support, private avatar uploads, player scrubbing, per-episode downloads, episode-precise push links, and the hardened sign-up flow. Installs directly over v5.9.4.
 
 > [!CAUTION]
 >If it has saved you time, a small donation keeps it up. And the library keeps growing — **missing an anime?** Email [`sho.islam0311@proton.me`](mailto:sho.islam0311@proton.me) and it'll get added.

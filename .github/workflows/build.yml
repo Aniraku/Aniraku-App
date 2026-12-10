@@ -9,7 +9,7 @@ on:
       tag:
         description: "Release tag to build (must match the version in app.config.ts)"
         required: false
-        default: "v5.9.4"
+        default: "v5.9.5"
 
 env:
   RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -180,31 +180,30 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: Aniraku V5.9.4
+          name: Aniraku V5.9.5
           draft: false
           prerelease: false
           body: |
-            ## V5.9.4 — community, private avatars, player, push and sign-up upgrades
+            ## V5.9.5 — Discord and Telegram where everyone can see them
 
-            Three builds for full coverage (Android 9+). The universal APK contains all architectures. **Installs directly over v5.9.3 — same signing key, no uninstall needed.**
+            Three builds for full coverage (Android 9+). The universal APK contains all architectures. **Installs directly over v5.9.4 — same signing key, no uninstall needed.**
 
-            - `aniraku-v5.9.4-arm64.apk` — modern (64-bit) devices
-            - `aniraku-v5.9.4-arm32.apk` — older / budget (32-bit) devices
-            - `aniraku-v5.9.4-universal.apk` — every device
+            - `aniraku-v5.9.5-arm64.apk` — modern (64-bit) devices
+            - `aniraku-v5.9.5-arm32.apk` — older / budget (32-bit) devices
+            - `aniraku-v5.9.5-universal.apk` — every device
 
-            ### Added
-            - **Discord and Telegram** — official community channels in Settings and Support, matching the website.
-            - **USDT (BSC/BEP20)** replaces the retired Binance Pay QR and UID, alongside Patreon.
-            - **Private avatar upload** — square crop, 512px JPEG, 2 MB hard cap, owner-only Supabase bucket and signed URLs. Only the signed-in account can load it; public presets still work.
-            - **Per-episode downloads** — every episode row opens the quality/size sheet, with separate-audio rows labelled.
-            - **Change password** from Settings.
+            ### Community placement
+            - **Home header** — the people icon opens Discord and Telegram from anywhere on Home, signed in or guest.
+            - **Home section** — a quiet two-card Community block under Continue Watching: Discord for chat and support, Telegram for release updates.
+            - **Profile** — guests get an inline Discord · Telegram line; signed-in profiles get a Community row beside Support.
+            - **No new popups or banners** — nothing interrupts watching.
 
-            ### Fixed
-            - **Player gestures** — horizontal drag now scrubs with a live time HUD; zones use the real player width; volume swipe unmutes.
-            - **Push precision** — episode pushes open the exact episode (including cold start); inbox rows navigate; sign-out removes only this device’s token.
-            - **Sign-up** — confirm password, live strength meter, 8+ character gate, reserved usernames, existing-email detection, persistent resend cooldown, and a real verification checklist. The password is retained in memory so automatic sign-in after confirmation works.
-            - **AniList payloads** — discovery, recommendation and relation queries only request fields the UI paints; response and avatar caches are bounded.
-            - **Unverified-account cleanup** — 610 stale unverified signups purged; a daily job removes any unverified account older than 24 hours.
+            ### Also included from v5.9.4
+            - Private avatar uploads (owner-only Supabase bucket, 512px JPEG, 2 MB cap)
+            - USDT (BEP20) support replacing Binance Pay
+            - Horizontal scrub gestures, per-episode downloads, episode-exact push links
+            - Sign-up hardening: confirm password, strength meter, unverified-email checklist, persistent resend cooldown
+            - Unverified-account cleanup (610 purged; daily 24h job)
 
             Found a bug or a missing anime? Mail **sho.islam0311@proton.me** — it directly shapes the next release.
           files: ./artifacts/*.apk

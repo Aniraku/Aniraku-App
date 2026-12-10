@@ -4,6 +4,19 @@
 
 This is the public record of meaningful native Android releases. For the currently installable build, open [GitHub Releases](https://github.com/Aniraku/Aniraku-App/releases/latest).
 
+## v5.9.5 (V5.9.5) — Discord and Telegram where everyone can see them
+
+`COMMUNITY / VISIBILITY`
+
+### Added
+- **Community button in the Home header** — always visible, signed in or guest. Opens the themed Discord/Telegram sheet.
+- **Community section on Home** — a quiet two-card block under Continue Watching with Discord (chat and support) and Telegram (release updates).
+- **Profile entry points** — guests get an inline Discord · Telegram line; signed-in profiles get a Community row beside Support.
+- Settings and the Support screen keep their existing Discord/Telegram rows.
+
+### Note
+- No popups, banners or launch interruptions were added. This is a placement-only release on top of v5.9.4.
+
 ## v5.9.4 (V5.9.4) — community channels, private avatars, player and push upgrades
 
 `FEATURE / PRIVACY / PERFORMANCE`
