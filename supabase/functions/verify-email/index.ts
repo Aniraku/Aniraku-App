@@ -72,9 +72,14 @@ function similarity(a: string, b: string): number {
   return 1 - dp[m][n] / Math.max(m, n);
 }
 
-// ── lightweight per-IP rate limit (60 checks / minute / IP) ──
+// ── per-IP rate limit (60 checks / minute / IP) ──
+// Layer 1: in-memory per-instance (fast, absorbs bursts).
+// Layer 2: the shared `claim_email_verify_slot` Postgres counter — the
+// authoritative cap across ALL function instances (the in-memory map resets
+// per scale-out instance, so an abuser could otherwise hit 60/min on every
+// instance). Fails OPEN on DB errors: availability never depends on layer 2.
 const hits = new Map<string, { count: number; resetAt: number }>();
-function rateLimited(ip: string): boolean {
+function memoryRateLimited(ip: string): boolean {
   const now = Date.now();
   const entry = hits.get(ip);
   if (!entry || now > entry.resetAt) {
@@ -84,6 +89,26 @@ function rateLimited(ip: string): boolean {
   }
   entry.count += 1;
   return entry.count > 60;
+}
+
+const VERIFY_RATE_LIMIT_PER_MINUTE = 60;
+
+async function dbRateLimited(
+  admin: ReturnType<typeof createClient> | null,
+  ip: string,
+): Promise<boolean> {
+  if (!admin) return false;
+  try {
+    const { data, error } = await admin.rpc("claim_email_verify_slot", {
+      p_ip: ip,
+      p_limit: VERIFY_RATE_LIMIT_PER_MINUTE,
+      p_window: "60 seconds",
+    });
+    if (error) return false; // fail open — layer 1 still caps this instance
+    return data === false;
+  } catch {
+    return false;
+  }
 }
 
 async function mxRecords(domain: string): Promise<string[]> {
@@ -174,7 +199,19 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (rateLimited(ip)) return json({ error: "Too many checks. Try again in a minute." }, 429);
+  if (memoryRateLimited(ip)) return json({ error: "Too many checks. Try again in a minute." }, 429);
+
+  // Layer 2: the cross-instance Postgres counter. Built from the service
+  // credentials when present (they always are on Supabase); a miss fails open.
+  let adminClient: ReturnType<typeof createClient> | null = null;
+  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  if (supabaseUrl && serviceKey) {
+    adminClient = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+  }
+  if (await dbRateLimited(adminClient, ip)) {
+    return json({ error: "Too many checks. Try again in a minute." }, 429);
+  }
 
   let email = "";
   try {
@@ -195,12 +232,9 @@ Deno.serve(async (request) => {
   // Existence: an Aniraku account with this email is already registered?
   // The service role reads the users table without touching auth flows.
   let exists = false;
-  const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  if (supabaseUrl && serviceKey) {
+  if (adminClient) {
     try {
-      const admin = createClient(supabaseUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-      const { data } = await admin.from("users").select("id").eq("email", email).limit(1);
+      const { data } = await adminClient.from("users").select("id").eq("email", email).limit(1);
       exists = Boolean(data?.length);
     } catch {
       // existence is best-effort — format + MX are the hard answers
