@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
 import { nothing } from "@/components/nothing-ui";
-import { AVATAR_CACHE_SUBDIR, avatarCacheFileName } from "@/lib/avatar-cache";
+import { AVATAR_CACHE_SUBDIR, avatarCacheFileName, selectAvatarCacheEvictions } from "@/lib/avatar-cache";
 
 /**
  * Avatar that never renders a blank box AND never touches Coil/Fresco for
@@ -22,6 +22,49 @@ import { AVATAR_CACHE_SUBDIR, avatarCacheFileName } from "@/lib/avatar-cache";
  */
 
 const memoryCache = new Map<string, string>();
+/** Bound the URL→file map: signed upload URLs rotate, so unbounded growth
+ *  would leak one string entry per refresh for the life of the process. */
+const MEMORY_CACHE_LIMIT = 64;
+
+function rememberLocalAvatar(remoteUrl: string, localUri: string) {
+  memoryCache.delete(remoteUrl);
+  memoryCache.set(remoteUrl, localUri);
+  while (memoryCache.size > MEMORY_CACHE_LIMIT) {
+    const oldest = memoryCache.keys().next().value;
+    if (oldest === undefined) break;
+    memoryCache.delete(oldest);
+  }
+}
+
+let pruneStarted = false;
+
+/**
+ * Disk-cache housekeeping for rotated signed avatar URLs: drop files older
+ * than 14 days and keep at most 200. Runs once per app process, best-effort.
+ */
+export async function pruneAvatarDiskCache(): Promise<void> {
+  if (pruneStarted) return;
+  pruneStarted = true;
+  try {
+    const directory = new Directory(Paths.cache, AVATAR_CACHE_SUBDIR);
+    if (!directory.exists) return;
+    const files = directory.list().filter((item): item is File => item instanceof File);
+    const evictions = selectAvatarCacheEvictions(
+      files.map((file) => ({ name: file.name, modifiedAt: Number(file.modificationTime ?? 0) })),
+      Date.now(),
+    );
+    if (!evictions.length) return;
+    for (const name of evictions) {
+      const file = new File(directory, name);
+      if (file.exists) file.delete();
+      for (const [url, localUri] of memoryCache) {
+        if (localUri.endsWith(`/${name}`)) memoryCache.delete(url);
+      }
+    }
+  } catch {
+    // Cache pruning must never affect rendering.
+  }
+}
 
 async function resolveLocalAvatar(remoteUrl: string): Promise<string | null> {
   const hit = memoryCache.get(remoteUrl);
@@ -38,7 +81,7 @@ async function resolveLocalAvatar(remoteUrl: string): Promise<string | null> {
         return null;
       }
     }
-    memoryCache.set(remoteUrl, destination.uri);
+    rememberLocalAvatar(remoteUrl, destination.uri);
     return destination.uri;
   } catch {
     return null;

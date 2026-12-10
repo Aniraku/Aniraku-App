@@ -55,6 +55,23 @@ async function removeUserData(admin: ReturnType<typeof createClient>, userId: st
     const members = await admin.from("group_members").delete().in("group_id", groupIds);
     if (members.error && !isMissingTableError(members.error)) throw members.error;
   }
+  // Private avatar object + pointer. Best-effort: a missing bucket/table on an
+  // older project must never block account deletion.
+  try {
+    const { data: avatarRows } = await admin
+      .from("user_avatars")
+      .select("storage_path")
+      .eq("user_id", userId);
+    const avatarPaths = (avatarRows ?? [])
+      .map((row) => String(row.storage_path ?? ""))
+      .filter(Boolean);
+    if (avatarPaths.length) {
+      const removed = await admin.storage.from("User Avatars").remove(avatarPaths);
+      if (removed.error && !isMissingTableError(removed.error)) throw removed.error;
+    }
+  } catch (error) {
+    if (!isMissingTableError(error)) throw error;
+  }
   const requests = [
     admin.from("comment_likes").delete().eq("user_id", userId),
     admin.from("comments").delete().eq("user_id", userId),
@@ -70,6 +87,7 @@ async function removeUserData(admin: ReturnType<typeof createClient>, userId: st
     admin.from("episode_ratings").delete().eq("user_id", userId),
     admin.from("watch_history").delete().eq("user_id", userId),
     admin.from("bookmarks").delete().eq("user_id", userId),
+    admin.from("user_avatars").delete().eq("user_id", userId),
     // Push tokens must die with the account — orphaned rows otherwise keep
     // the device addressable for campaigns after the user is gone.
     admin.from("push_tokens").delete().eq("user_id", userId),

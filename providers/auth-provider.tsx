@@ -3,25 +3,35 @@ import type { Session, User } from "@supabase/supabase-js";
 import { AppState } from "react-native";
 import { supabase } from "@/lib/supabase";
 import { unregisterPushTokens } from "@/lib/push-notifications";
-import { serverUserCanStartSession, sessionIsVerified } from "@/lib/auth-session";
+import { EmailVerificationRequiredError, isSupabaseEmailNotConfirmedError, serverUserCanStartSession, sessionIsVerified } from "@/lib/auth-session";
 import { ANIRAKU_AUTH_REDIRECT_URL } from "@/lib/auth-redirect";
 import { defaultAvatar } from "@/lib/aniraku-avatars";
+import { clearUserAvatar, resolveUserAvatarUrl } from "@/lib/user-avatars";
 import type { AnirakuProfile } from "@/lib/types";
 
 type ProfileUpdate = Pick<AnirakuProfile, "username" | "display_name" | "bio" | "avatar_url">;
+
+type SignUpResult = {
+  /** Supabase hides existing accounts behind an empty identities array. */
+  existingAccount: boolean;
+  needsEmailConfirmation: boolean;
+};
 
 type AuthState = {
   session: Session | null;
   user: User | null;
   profile: AnirakuProfile | null;
+  /** Owner-only signed URL for a private uploaded avatar, when one exists. */
+  avatarUrl: string | null;
   loading: boolean;
   verified: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string, username: string) => Promise<void>;
+  signUp: (email: string, password: string, username: string) => Promise<SignUpResult>;
   resendVerification: (email: string) => Promise<void>;
   sendRecovery: (email: string) => Promise<void>;
   updatePassword: (password: string) => Promise<void>;
   updateProfile: (updates: ProfileUpdate) => Promise<void>;
+  refreshAvatar: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -45,6 +55,7 @@ function fallbackProfile(user: User): AnirakuProfile {
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<AnirakuProfile | null>(null);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const sessionValidation = useRef(0);
 
@@ -59,22 +70,25 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (error) throw error;
       if (data) {
         setProfile(data as AnirakuProfile);
-        return;
+      } else {
+        // Same recovery path as the main frontend when an older auth trigger
+        // failed to create a `profiles` row on signup.
+        const { data: created, error: createError } = await supabase
+          .from("profiles")
+          .upsert(fallback, { onConflict: "id" })
+          .select("id, username, display_name, bio, avatar_url, banner_url, location, socials, created_at")
+          .maybeSingle();
+        if (createError) throw createError;
+        setProfile((created as AnirakuProfile | null) || fallback);
       }
-      // Same recovery path as the main frontend when an older auth trigger
-      // failed to create a `profiles` row on signup.
-      const { data: created, error: createError } = await supabase
-        .from("profiles")
-        .upsert(fallback, { onConflict: "id" })
-        .select("id, username, display_name, bio, avatar_url, banner_url, location, socials, created_at")
-        .maybeSingle();
-      if (createError) throw createError;
-      setProfile((created as AnirakuProfile | null) || fallback);
     } catch {
       // The account remains usable even if an offline/RLS issue postpones
       // profile hydration. The deterministic main-avatar fallback still shows.
       setProfile(fallback);
     }
+    // Uploaded avatars live in an owner-only table/bucket. A missing table on
+    // an older project simply means "no uploaded avatar" — never a failure.
+    setAvatarUrl(await resolveUserAvatarUrl(user.id));
   }, []);
 
   useEffect(() => {
@@ -83,6 +97,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (!mounted) return;
       setSession(null);
       setProfile(null);
+      setAvatarUrl(null);
       setLoading(false);
     };
     const applySession = async (candidate: Session | null) => {
@@ -131,23 +146,45 @@ export function AuthProvider({ children }: PropsWithChildren) {
   }, [loadProfile]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) throw error;
+    const normalizedEmail = email.trim();
+    const { data, error } = await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+    if (error) {
+      // Supabase refuses unconfirmed accounts at the password step. Surface a
+      // typed error so the auth screen can show the verification checklist
+      // with the exact address instead of a generic "invalid credentials".
+      if (isSupabaseEmailNotConfirmedError(error)) throw new EmailVerificationRequiredError(normalizedEmail);
+      throw error;
+    }
     const { data: current, error: currentUserError } = await supabase.auth.getUser();
     if (currentUserError || !serverUserCanStartSession(data.session, current.user)) {
       await supabase.auth.signOut({ scope: "local" }).catch(() => {});
-      throw new Error("Please confirm your email before signing in.");
+      throw new EmailVerificationRequiredError(normalizedEmail);
     }
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string, username: string) => {
+  const signUp = useCallback(async (email: string, password: string, username: string): Promise<SignUpResult> => {
     const clean = sanitizeUsername(username || email.split("@")[0]);
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { username: clean, display_name: clean }, emailRedirectTo: ANIRAKU_AUTH_REDIRECT_URL },
+      options: {
+        data: {
+          username: clean,
+          display_name: clean,
+          terms_accepted_at: new Date().toISOString(),
+        },
+        emailRedirectTo: ANIRAKU_AUTH_REDIRECT_URL,
+      },
     });
     if (error) throw error;
+    return {
+      // With email confirmations on, Supabase returns an empty identities
+      // array for an address that already has an account. Treating that as a
+      // fresh signup sent a second "check your email" message that could
+      // never confirm anything.
+      existingAccount: Boolean(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0),
+      needsEmailConfirmation: !data.session,
+    };
   }, []);
 
   const resendVerification = useCallback(async (email: string) => {
@@ -186,6 +223,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     }
     const { error } = await supabase.from("profiles").update(fields).eq("id", user.id);
     if (error) throw error;
+    if (fields.avatar_url) {
+      // Choosing a public preset retires the private upload — the two avatar
+      // sources never compete, and the uploaded object does not linger.
+      await clearUserAvatar(user.id).catch(() => {});
+      setAvatarUrl(null);
+    }
     if (fields.username || fields.display_name) {
       const { error: metadataError } = await supabase.auth.updateUser({
         data: {
@@ -198,6 +241,12 @@ export function AuthProvider({ children }: PropsWithChildren) {
     setProfile((current) => ({ ...(current || fallbackProfile(user)), ...fields }));
   }, [session?.user]);
 
+  /** Re-mints the owner-only signed URL after an upload or on foreground. */
+  const refreshAvatar = useCallback(async () => {
+    const userId = session?.user?.id;
+    setAvatarUrl(userId ? await resolveUserAvatarUrl(userId) : null);
+  }, [session?.user?.id]);
+
   const signOut = useCallback(async () => {
     sessionValidation.current += 1;
     // Stop push delivery BEFORE the session dies — the token rows were never
@@ -207,12 +256,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
     await supabase.auth.signOut().catch(() => {});
     setSession(null);
     setProfile(null);
+    setAvatarUrl(null);
   }, [session?.user?.id]);
 
   const value = useMemo<AuthState>(() => ({
     session,
     user: session?.user ?? null,
     profile,
+    avatarUrl,
     loading,
     verified: sessionIsVerified(session),
     signIn,
@@ -221,8 +272,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
     sendRecovery,
     updatePassword,
     updateProfile,
+    refreshAvatar,
     signOut,
-  }), [loading, profile, resendVerification, session, sendRecovery, signIn, signOut, signUp, updatePassword, updateProfile]);
+  }), [avatarUrl, loading, profile, refreshAvatar, resendVerification, session, sendRecovery, signIn, signOut, signUp, updatePassword, updateProfile]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

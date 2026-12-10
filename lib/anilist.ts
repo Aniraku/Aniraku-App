@@ -10,6 +10,10 @@ import type { AiringSchedulePage, Anime, AnimePage } from "@/lib/types";
 const CLIENT_REQUEST_INTERVAL_MS = process.env.VITEST ? 0 : 300;
 const REQUEST_CACHE_TTL_MS = 5 * 60_000;
 const STALE_CACHE_TTL_MS = 30 * 60_000;
+// Bounded LRU-ish cache: search/pool variables are effectively unbounded over a
+// session, and each entry holds a full page of media. 150 entries covers every
+// route comfortably; the oldest insert is evicted beyond that.
+const MAX_RESPONSE_CACHE_ENTRIES = 150;
 const responseCache = new Map<string, { expiresAt: number; staleUntil: number; value: unknown }>();
 const inFlightRequests = new Map<string, Promise<unknown>>();
 let nextAniListRequestAt = 0;
@@ -114,6 +118,27 @@ const fields = `
 `;
 
 /**
+ * Discovery payload: everything AnimeCard/SearchResultRow paint, and nothing
+ * else. Descriptions, banners, trailers and relations are kilobytes per title
+ * and are only needed on the detail screen — shipping them with every 20-item
+ * page was the largest redundant AniList payload.
+ */
+const cardMediaFields = `
+  id type title { romaji english native } coverImage { large extraLarge color }
+  format status episodes averageScore isAdult nextAiringEpisode { episode airingAt }
+`;
+
+/**
+ * Relation rails render a poster, title, format, episode count and adult gate.
+ * They previously asked for the full detail fragment per edge — N titles ×
+ * kilobytes on every detail open.
+ */
+const relationNodeFields = `
+  id type title { romaji english native } coverImage { large extraLarge }
+  format status episodes isAdult
+`;
+
+/**
  * Home tab payload: slimAnimeFields plus exactly what the Home hero card
  * renders (banner art, score, color) and the start date the Coming-soon rail
  * filters on. The fat fragment shipped ~1 KB of description + trailer
@@ -149,13 +174,13 @@ const detailFields = `${fields}
   relations {
     edges {
       relationType
-      node { ${fields} }
+      node { ${relationNodeFields} }
     }
   }
 `;
 
 const pageQuery = `query MediaPage($page: Int!, $perPage: Int!, $sort: [MediaSort], $search: String, $status: MediaStatus, $season: MediaSeason, $seasonYear: Int, $genre: String, $format: MediaFormat, $isAdult: Boolean) {
-  Page(page: $page, perPage: $perPage) { pageInfo { currentPage hasNextPage total } media(type: ANIME, isAdult: $isAdult, sort: $sort, search: $search, status: $status, season: $season, seasonYear: $seasonYear, genre: $genre, format: $format) { ${fields} } }
+  Page(page: $page, perPage: $perPage) { pageInfo { currentPage hasNextPage total } media(type: ANIME, isAdult: $isAdult, sort: $sort, search: $search, status: $status, season: $season, seasonYear: $seasonYear, genre: $genre, format: $format) { ${cardMediaFields} } }
 }`;
 
 const homeQuery = `query Home($isAdult: Boolean, $upcomingSeason: MediaSeason, $upcomingYear: Int) {
@@ -206,13 +231,28 @@ export function currentWeekWindow(): AiringScheduleWindow {
   return { startAt: Math.floor(start.getTime() / 1000), endAt: Math.floor(end.getTime() / 1000) };
 }
 
+function rememberResponse(key: string, entry: { expiresAt: number; staleUntil: number; value: unknown }) {
+  // Re-inserting promotes a key to "most recently used" so the read hit path
+  // and the write path share one eviction order.
+  responseCache.delete(key);
+  responseCache.set(key, entry);
+  while (responseCache.size > MAX_RESPONSE_CACHE_ENTRIES) {
+    const oldest = responseCache.keys().next().value;
+    if (oldest === undefined) break;
+    responseCache.delete(oldest);
+  }
+}
+
 async function request<T>(query: string, variables: Record<string, unknown> = {}): Promise<T> {
   const providedVariables = Object.fromEntries(Object.entries(variables).filter(([, value]) => value != null));
   const requestBody = JSON.stringify({ query, variables: providedVariables });
   const cacheKey = requestBody;
   const now = Date.now();
   const cached = responseCache.get(cacheKey);
-  if (cached && cached.expiresAt > now) return cached.value as T;
+  if (cached && cached.expiresAt > now) {
+    rememberResponse(cacheKey, cached);
+    return cached.value as T;
+  }
   const staleValue = cached && cached.staleUntil > now ? cached.value as T : undefined;
   if (cached && cached.staleUntil <= now) responseCache.delete(cacheKey);
 
@@ -243,7 +283,7 @@ async function request<T>(query: string, variables: Record<string, unknown> = {}
         throw new Error(payload.errors[0]?.message || "AniList returned an invalid response.");
       }
       const data = payload.data as T;
-      responseCache.set(cacheKey, { expiresAt: Date.now() + REQUEST_CACHE_TTL_MS, staleUntil: Date.now() + STALE_CACHE_TTL_MS, value: data });
+      rememberResponse(cacheKey, { expiresAt: Date.now() + REQUEST_CACHE_TTL_MS, staleUntil: Date.now() + STALE_CACHE_TTL_MS, value: data });
       return data;
     } catch (error) {
       if (staleValue !== undefined) return staleValue;
@@ -524,7 +564,7 @@ export async function getRecommendations(animeId: number): Promise<Anime[]> {
         edges {
           node {
             rating
-            mediaRecommendation { ${fields} }
+            mediaRecommendation { ${cardMediaFields} }
           }
         }
       }

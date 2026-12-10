@@ -93,6 +93,7 @@ import { loadSubtitlePreferences, saveSubtitlePreferences, SUBTITLE_FONTS, BG_OP
 import { resolveNextEpisode, resolvePrevEpisode } from "@/lib/up-next";
 import { PATREON_URL } from "@/lib/support";
 import { t } from "@/lib/i18n";
+import { levelDeltaForSwipe, playerGestureZone, seekDeltaLabel, seekTargetForDrag, snapLevel } from "@/lib/player-gestures";
 
 const EPISODE_PAGE_SIZE = 50;
 const RESUME_MIN_TIME = 30;
@@ -113,14 +114,12 @@ function rubberband(overshoot: number, dimension = 320, constant = 0.55) {
 const HOLD_DRIFT_PX = 26; // wobble tolerated while holding still (2x arm / hold) before it cancels
 const SWIPE_ACTIVATE_PX = 22; // vertical travel before brightness/volume engages
 const SWIPE_DIRECTION_RATIO = 1.4; // |dy| must dominate |dx| or swipe is ignored
-const HORIZONTAL_CANCEL_PX = 22; // horizontal drift kills pending/hold
 const LONG_PRESS_MS = 550; // still-finger delay before center-hold → 2x
 const HOLD_SEEK_MS = 350; // still-finger delay before double/triple-tap-hold → continuous skip
 const TAP_ACTION_COOLDOWN_MS = 150; // min gap between any action (seek/toggle) and the next
 // One zone for everything: outer 35% = brightness/volume swipe + double-tap
-// seek · middle = 2x hold + play/pause. The old split (swipe at 35% but
-// seek at 40%) left a dead band where taps seek but swipes did nothing.
-const EDGE_ZONE = 0.35;
+// seek · middle = 2x hold + play/pause. playerGestureZone owns the boundary
+// math so the PanResponder, HUD and tests cannot drift apart.
 const STREAM_CACHE_TTL_MS = 30_000;
 const STARTUP_WATCHDOG_MS = 6_000;
 const SKIP_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -172,7 +171,7 @@ const _watchMountTime = __DEV__ ? Date.now() : 0;
 if (__DEV__) console.log("[watch] mount t=0");
 
 export default function WatchScreen() {
-  const params = useLocalSearchParams<{ id?: string | string[]; episode?: string | string[]; title?: string; image?: string; offline?: string; language?: string | string[] }>();
+  const params = useLocalSearchParams<{ id?: string | string[]; episode?: string | string[]; title?: string; image?: string; offline?: string; language?: string | string[]; download?: string | string[] }>();
   const wantsOfflinePlayback = params.offline === "1";
   const routeLanguage: Language | null = params.language === "dub" ? "dub" : params.language === "sub" ? "sub" : null;
 
@@ -296,6 +295,7 @@ export default function WatchScreen() {
   const [downloadMessage, setDownloadMessage] = useState<string | null>(null);
   const [downloadSheetOpen, setDownloadSheetOpen] = useState(false);
   const [downloadOptions, setDownloadOptions] = useState<DownloadSheetOption[]>([]);
+  const downloadIntentHandled = useRef(false);
   const [requestedQuality, setRequestedQuality] = useState("auto");
   const [adaptiveBitrateCap, setAdaptiveBitrateCap] = useState<number | null>(null);
   // Audio-preserving rendition pin: on masters with a separate audio group,
@@ -354,6 +354,7 @@ export default function WatchScreen() {
   const [upNextCountdown, setUpNextCountdown] = useState<number | null>(null);
   const [volumeHud, setVolumeHud] = useState<number | null>(null);
   const [brightnessHud, setBrightnessHud] = useState<number | null>(null);
+  const [seekHud, setSeekHud] = useState<{ target: number; delta: number } | null>(null);
   const [volume, setVolume] = useState(1.0);
   const [brightness, setBrightness] = useState(0.5);
   const lockedSpeed = useRef(1);
@@ -366,10 +367,15 @@ export default function WatchScreen() {
   // the speed never restored.
   const brightnessRef = useRef(brightness);
   const volumeRef = useRef(volume);
+  const mutedRef = useRef(muted);
   const is2xSeekingRef = useRef(is2xSeeking);
+  const stageWidthRef = useRef(0);
+  const gestureStartTimeRef = useRef(0);
+  const seekTargetRef = useRef<number | null>(null);
   const hudHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => { brightnessRef.current = brightness; }, [brightness]);
   useEffect(() => { volumeRef.current = volume; }, [volume]);
+  useEffect(() => { mutedRef.current = muted; }, [muted]);
   useEffect(() => { is2xSeekingRef.current = is2xSeeking; }, [is2xSeeking]);
 
   // Do NOT force landscape on load — the inline player must stay inline until
@@ -493,6 +499,8 @@ export default function WatchScreen() {
   const parsedCuesRef = useRef<SubtitleCue[]>([]);
   const currentTimeRef = useRef(0);
   currentTimeRef.current = currentTime;
+  const durationRef = useRef(0);
+  durationRef.current = duration;
   // Timing-offset mirror: the subtitle fetch effect reads it without
   // re-running whenever the user nudges the value, while the active-cue
   // effect below re-runs on every offset change.
@@ -1729,7 +1737,7 @@ export default function WatchScreen() {
   // Modes are exclusive: pending → swiping | holding | released-as-tap. Moving
   // cancels holding, holding ignores swipes, taps require <14px movement
   // (the 2x arm tolerates wobble up to HOLD_DRIFT_PX before it cancels).
-  type GestureMode = "idle" | "pending" | "swiping" | "holding";
+  type GestureMode = "idle" | "pending" | "swiping" | "holding" | "scrubbing";
   type GestureZone = "left" | "center" | "right";
   const gestureModeRef = useRef<GestureMode>("idle");
   const gestureStartX = useRef(0);
@@ -1742,12 +1750,12 @@ export default function WatchScreen() {
   const currentBrightnessVal = useRef(0.5);
   const currentVolumeVal = useRef(1.0);
 
-  const zoneForX = (x: number): GestureZone => {
-    const w = Dimensions.get("window").width || 1;
-    if (x < w * EDGE_ZONE) return "left";
-    if (x > w * (1 - EDGE_ZONE)) return "right";
-    return "center";
-  };
+  const zoneForX = (x: number): GestureZone => playerGestureZone(
+    x,
+    // Actual stage width, not the window: tablets/landscape/fullscreen can
+    // letterbox the player, and window width put the zones in the wrong place.
+    stageWidthRef.current || Dimensions.get("window").width || 1,
+  );
 
   const seekZoneForX = (x: number): "left" | "center" | "right" => zoneForX(x);
 
@@ -1835,6 +1843,7 @@ export default function WatchScreen() {
       hudHideTimer.current = null;
       setVolumeHud(null);
       setBrightnessHud(null);
+      setSeekHud(null);
     }, 800);
   }, [cancelHudHide]);
 
@@ -1850,6 +1859,9 @@ export default function WatchScreen() {
           gestureStartX.current = gesture.x0;
           gestureStartY.current = gesture.y0;
           gestureStartTime.current = now;
+          gestureStartTimeRef.current = currentTimeRef.current;
+          seekTargetRef.current = null;
+          setSeekHud(null);
           gestureZoneRef.current = zoneForX(gesture.x0);
           currentBrightnessVal.current = brightnessRef.current;
           currentVolumeVal.current = volumeRef.current;
@@ -1983,12 +1995,25 @@ export default function WatchScreen() {
             return;
           }
 
-          if (mode === "pending" && absDx > HORIZONTAL_CANCEL_PX && absDy < SWIPE_ACTIVATE_PX) {
-            gestureModeRef.current = "idle";
+          // Horizontal drag = scrub. This used to cancel into "idle", which
+          // made the most natural player gesture do nothing at all.
+          if (mode === "pending" && absDx > SWIPE_ACTIVATE_PX && absDx > absDy * SWIPE_DIRECTION_RATIO) {
+            gestureModeRef.current = "scrubbing";
             cancelLongPress();
             cancelHoldSeek();
+            stopHoldSpeed();
             clearSkipHold();
-            resetTapChain(); // a killed pan must not seed the next tap's double-seek
+            resetTapChain();
+            if (singleTapTimeout.current) { clearTimeout(singleTapTimeout.current); singleTapTimeout.current = null; }
+            const target = seekTargetForDrag(
+              gestureStartTimeRef.current,
+              gesture.dx,
+              stageWidthRef.current || Dimensions.get("window").width || 1,
+              durationRef.current,
+            );
+            seekTargetRef.current = target;
+            setSeekHud((prev) => prev && prev.target === target ? prev : { target, delta: target - gestureStartTimeRef.current });
+            cancelHudHide();
             return;
           }
 
@@ -2004,14 +2029,25 @@ export default function WatchScreen() {
             clearSkipHold();
           }
 
+          if (gestureModeRef.current === "scrubbing") {
+            const target = seekTargetForDrag(
+              gestureStartTimeRef.current,
+              gesture.dx,
+              stageWidthRef.current || Dimensions.get("window").width || 1,
+              durationRef.current,
+            );
+            seekTargetRef.current = target;
+            setSeekHud((prev) => prev && prev.target === target ? prev : { target, delta: target - gestureStartTimeRef.current });
+            return;
+          }
+
           if (gestureModeRef.current === "swiping") {
             const startZone = gestureZoneRef.current;
             if (startZone === "center") return;
-            const effectiveDy = gesture.dy - Math.sign(gesture.dy) * SWIPE_ACTIVATE_PX;
-            // Calmer mapping than the old /250 — the HUD no longer races to
-            // the ends of the bar on a casual swipe ("too jumpy").
-            const delta = -effectiveDy / 320;
-            const snapToStep = (value: number) => Math.max(0, Math.min(1, Math.round(value * 20) / 20));
+            // Calmer mapping: activation slop is discounted and the HUD
+            // snaps to 5% steps, so a casual swipe no longer races the bar.
+            const delta = levelDeltaForSwipe(gesture.dy, SWIPE_ACTIVATE_PX, 320);
+            const snapToStep = snapLevel;
             if (startZone === "left") {
               const newBrightness = snapToStep(currentBrightnessVal.current + delta);
               if (newBrightness !== brightnessRef.current) {
@@ -2026,6 +2062,12 @@ export default function WatchScreen() {
                 volumeRef.current = newVol;
                 setVolume(newVol);
               }
+              // A volume swipe is an explicit "I want sound" action: leaving
+              // the mute flag on made the HUD move while playback stayed silent.
+              if (newVol > 0 && mutedRef.current) {
+                mutedRef.current = false;
+                setMuted(false);
+              }
               setVolumeHud(Math.round(newVol * 100));
             }
           }
@@ -2035,6 +2077,19 @@ export default function WatchScreen() {
           const mode = gestureModeRef.current;
           gestureModeRef.current = "idle";
           cancelLongPress();
+
+          if (mode === "scrubbing") {
+            const target = seekTargetRef.current;
+            seekTargetRef.current = null;
+            if (target !== null && Number.isFinite(target) && durationRef.current > 0) {
+              markIntentionalSeek(target);
+              videoRef.current?.seek(target);
+              setCurrentTime(target);
+              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+            }
+            scheduleHudHide();
+            return;
+          }
 
           if (mode === "holding" || mode === "swiping") {
             stopHoldSpeed();
@@ -2119,6 +2174,8 @@ export default function WatchScreen() {
           holdSeekFiredRef.current = false;
           if (holdSeekTimeout.current) { clearTimeout(holdSeekTimeout.current); holdSeekTimeout.current = null; }
           pendingMultiSeekRef.current = null;
+          seekTargetRef.current = null;
+          setSeekHud(null);
           cancelHudHide();
           setVolumeHud(null);
           setBrightnessHud(null);
@@ -2254,6 +2311,21 @@ export default function WatchScreen() {
   const onDownloadError = (message: string) => {
     setDownloadMessage(message);
   };
+
+  // "/watch/{id}?ep={n}&download=1" — the episode list's download action lands
+  // here and opens the same quality/size sheet once the source is ready.
+  const downloadIntent = (Array.isArray(params.download) ? params.download[0] : params.download) === "1";
+  const onDownloadPressRef = useRef(onDownloadPress);
+  onDownloadPressRef.current = onDownloadPress;
+  useEffect(() => {
+    if (!downloadIntent || downloadIntentHandled.current || !source) return;
+    downloadIntentHandled.current = true;
+    if (downloadBlocked) {
+      setDownloadMessage("THIS SOURCE CANNOT BE SAVED FOR OFFLINE VIEWING");
+      return;
+    }
+    void onDownloadPressRef.current();
+  }, [downloadBlocked, downloadIntent, source]);
 
   /** SUB/DUB chip label — the number is the SERVER count for the current
    *  episode in that language (the chips sit beside the server picker; the
@@ -2664,7 +2736,7 @@ export default function WatchScreen() {
     {/* NOTE: panHandlers live on the sibling overlay below, NOT on this parent.
         Parent-level onStartShouldSetPanResponder stole Pressable touches and the
         native Video SurfaceView eats touches aimed behind it. */}
-    <View style={[styles.videoShell, manualFullscreen && ps.videoShellFullscreen]}>
+    <View style={[styles.videoShell, manualFullscreen && ps.videoShellFullscreen]} onLayout={(event) => { stageWidthRef.current = event.nativeEvent.layout.width; }}>
       {embedSource && !source ? <EmbedPlayer uri={embedSource.url} headers={nativePlaybackHeaders(playbackHeaders)} onError={() => handleProviderBlockedRef.current("player")} onLoaded={() => { embedReadyRef.current = true; setShowControls(true); }} /> : null}
       {source ? <Video key={`${activeProvider?.id ?? "default"}${poolMountNonce ? `-${poolMountNonce}` : ""}`} ref={videoRef} style={StyleSheet.absoluteFill} source={{ uri: videoSourceUri, headers: videoSourceHeaders, type: videoContentType, bufferConfig: videoBufferConfig }}
         paused={!isPlaying} rate={is2xSeeking ? 2.0 : speed} resizeMode={fillMode} muted={muted} volume={volume}
@@ -2964,6 +3036,12 @@ export default function WatchScreen() {
             <Sun size={14} color={nothing.white} weight="bold" />
             <Text style={chrome.verticalBarText}>{brightnessHud}%</Text>
           </View>
+        </View>
+      ) : null}
+      {seekHud !== null ? (
+        <View style={styles.seekHud} pointerEvents="none">
+          <Text style={styles.seekHudDelta}>{seekDeltaLabel(seekHud.delta)}</Text>
+          <Text style={styles.seekHudTime}>{`${formatTime(seekHud.target)} / ${formatTime(duration)}`}</Text>
         </View>
       ) : null}
 
@@ -3314,6 +3392,9 @@ const styles = StyleSheet.create({
   hudText: { color: nothing.white, fontSize: 12, fontWeight: "700" },
   doubleTapOverlay: { position: "absolute", top: "32%", alignItems: "center", justifyContent: "center", zIndex: 12 },
   doubleTapText: { color: nothing.white, fontSize: 12, fontWeight: "800", marginTop: 3 },
+  seekHud: { position: "absolute", top: "38%", alignSelf: "center", alignItems: "center", gap: 2, zIndex: 13, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.78)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
+  seekHudDelta: { color: nothing.white, fontSize: 18, fontWeight: "900", letterSpacing: -0.3 },
+  seekHudTime: { color: nothing.muted, fontFamily: "monospace", fontSize: 11, fontWeight: "700" },
   chapterMarker: { position: "absolute", height: 2, backgroundColor: nothing.white, borderRadius: 1, top: 7 },
   skipButtonOverlay: { position: "absolute", bottom: 120, right: 12, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 4, zIndex: 15, elevation: 6, shadowColor: nothing.black, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 8 },
   upNextCard: { position: "absolute", bottom: 120, right: 12, zIndex: 15, elevation: 6, flexDirection: "row", gap: 8, alignItems: "center", maxWidth: 260, backgroundColor: "rgba(9,9,9,0.88)", borderRadius: 8, padding: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },

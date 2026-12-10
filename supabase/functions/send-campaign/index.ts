@@ -170,11 +170,11 @@ const templates: Record<string, { subject: string; html: string }> = {
   <p style="font-size:16px;line-height:1.7;color:#333344">Dear community member,</p>
   <p style="font-size:16px;line-height:1.7;color:#333344">I'm writing to you directly — you're one of the people Aniraku was built for, and this is something I'd rather you hear from me than discover on your own.</p>
   <p style="font-size:16px;line-height:1.7;color:#333344"><b>Where things stand.</b> Aniraku's promise has never changed: fast, reliable streaming — completely free. No ads, no paywalls, no premium tiers, no data selling. But the servers and bandwidth that keep every episode streaming now cost <b>over $60 a month</b> — and with the community growing every day, current usage puts it on track for <b>$70+ per month</b>. The free hosting credit that has been covering this is running out, and without help, Aniraku will have to scale back or shut down.</p>
-  <p style="font-size:16px;line-height:1.7;color:#333344"><b>What I'm asking.</b> If Aniraku has ever saved you money on subscriptions, or simply made your week a little better — please support it through <b>Binance&nbsp;Pay</b>:</p>
+  <p style="font-size:16px;line-height:1.7;color:#333344"><b>What I'm asking.</b> If Aniraku has ever saved you money on subscriptions, or simply made your week a little better — please support it through <b>Patreon</b> or <b>USDT on BSC (BEP20)</b>:</p>
   <div style="background:#f7f7fb;border:1px solid #e2e2ea;border-radius:8px;padding:16px 20px;margin:16px 0;text-align:center">
-    <p style="margin:0;font-size:13px;color:#777788;letter-spacing:1px">BINANCE PAY · UID</p>
-    <p style="margin:6px 0 0;font-size:24px;font-weight:bold;color:#1a1a2e;font-family:monospace">1098400042</p>
-    <p style="margin:8px 0 0;font-size:12px;color:#9999aa">Binance app → Pay → Send → enter this UID</p>
+    <p style="margin:0;font-size:13px;color:#777788;letter-spacing:1px">USDT · BEP20 (BSC) · ADDRESS</p>
+    <p style="margin:6px 0 0;font-size:15px;font-weight:bold;color:#1a1a2e;font-family:monospace;word-break:break-all">${PAY_ID}</p>
+    <p style="margin:8px 0 0;font-size:12px;color:#9999aa">Send USDT on BNB Smart Chain (BEP20) only · <a href="https://patreon.com/ShoIslam" style="color:#1a1a2e">patreon.com/ShoIslam</a></p>
   </div>
   <p style="font-size:16px;line-height:1.7;color:#333344">Arrives instantly, zero sender fee. Any amount helps — <b>$3–5 covers a full day of servers, $10–15 covers a full week.</b> And if enough people give even a small <b>monthly</b> amount, the service is secured for the long run — monthly supporters get a special Discord role and priority on feature requests.</p>
   <p style="font-size:16px;line-height:1.7;color:#333344"><b>This is not a paywall</b> — Aniraku stays free for everyone, always. But honestly? It survives because its community keeps it alive. You are that community.</p>
@@ -200,10 +200,11 @@ const templates: Record<string, { subject: string; html: string }> = {
   <p style="font-size:16px;line-height:1.8;color:#333344">প্রিয় Aniraku কমিউনিটি,</p>
   <p style="font-size:16px;line-height:1.8;color:#333344">আপনাকে সরাসরি লিখছি — কারণ আপনি সেই দর্শকদের একজন যাদের জন্যই Aniraku বানানো হয়েছিল, আর আগাম কিছু বিষয়ে আপনি যেন আমার কাছ থেকেই শুনেন, পরে নিজে বুঝতে না পারেন।</p>
   <p style="font-size:16px;line-height:1.8;color:#333344"><b>বর্তমান অবস্থা.</b> Aniraku-র অঙ্গীকার একটাই ছিল — দ্রুত ও ঝামেলাহীন স্ট্রিমিং, সম্পূর্ণ ফ্রি: কোনো বিজ্ঞাপন নেই, কোনো পেওয়াল নেই, কোনো প্রিমিয়াম টিয়ার নেই, ডেটা বিক্রি নেই। ওই অঙ্গীকার একদমই বদলায়নি। বদলেছে শুধু পেছনের অবকাঠামো — সার্ভার ও ব্যান্ডউইথ বিল আসে মাসে প্রায় <b>$৩৫–৪০ (≈ ৳৪০০–৪৫০)</b>, যেটা এখন ফ্রি হোস্টিং ক্রেডিট দিয়ে চলছিল, আর ওই ক্রেডিট শেষ হয়ে আসছে।</p>
-  <p style="font-size:16px;line-height:1.8;color:#333344"><b>আমি যা চাইছি.</b> Aniraku আপনার সাবস্ক্রিপশনের টাকা বাঁচিয়েছে, অথবা শুধু সপ্তাহটা একটু ভালো করেছে — তাহলে <b>Binance&nbsp;Pay</b> দিয়ে একটু সাপোর্ট করার কথা ভাবেন:</p>
+  <p style="font-size:16px;line-height:1.8;color:#333344"><b>আমি যা চাইছি.</b> Aniraku আপনার সাবস্ক্রিপশনের টাকা বাঁচিয়েছে, অথবা শুধু সপ্তাহটা একটু ভালো করেছে — তাহলে <b>Patreon</b> অথবা <b>USDT (BSC/BEP20)</b> দিয়ে একটু সাপোর্ট করার কথা ভাবেন:</p>
   <div style="background:#f7f7fb;border:1px solid #e2e2ea;border-radius:8px;padding:16px 20px;margin:16px 0;text-align:center">
-    <p style="margin:0;font-size:13px;color:#777788;letter-spacing:1px">BINANCE PAY ID</p>
-    <p style="margin:6px 0 0;font-size:22px;font-weight:bold;color:#1a1a2e;font-family:monospace">${PAY_ID}</p>
+    <p style="margin:0;font-size:13px;color:#777788;letter-spacing:1px">USDT · BEP20 (BSC) · ADDRESS</p>
+    <p style="margin:6px 0 0;font-size:15px;font-weight:bold;color:#1a1a2e;font-family:monospace;word-break:break-all">${PAY_ID}</p>
+    <p style="margin:8px 0 0;font-size:12px;color:#9999aa">শুধু USDT, BNB Smart Chain (BEP20) নেটওয়ার্কে পাঠান</p>
   </div>
   <p style="font-size:16px;line-height:1.8;color:#333344">টাকা পৌঁছায় সেকেন্ডের মধ্যে, আর পাঠানোর কোনো ফি লাগে না। এক কাপ চায়ের টাকা (~$৩–৫) দিলেই একদিনের সার্ভার বিল হয়ে যায়। <b>মাসিক</b> দিতে পারলে তা সবচেয়ে বেশি কাজে লাগে — মাসিক সাপোর্টারদের Discord-এ স্পেশাল রোল এবং নতুন ফিচারে অগ্রাধিকার থাকছে।</p>
   <p style="font-size:16px;line-height:1.8;color:#333344"><b>আর্থিকভাবে সাহায্য করতে পারছেন না? একদম ঠিক আছে</b> — কেউ বাধ্য না। একজন বন্ধুকে Aniraku শেয়ার করে দিলে, অথবা GitHub-এ প্রজেক্টে ⭐ দিলেও সেটাই সমান বড় সাহায্য।</p>

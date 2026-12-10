@@ -59,6 +59,7 @@ async function sendToExpo(
     badge?: number;
     ttl?: number;
     priority?: "default" | "normal" | "high";
+    channelId?: string;
   }>,
 ): Promise<{ sent: number; failed: number; errors: string[] }> {
   let sent = 0;
@@ -230,6 +231,8 @@ Deno.serve(async (request) => {
     badge: body.badge,
     ttl: body.ttl ?? 86_400,
     priority: body.priority ?? "default",
+    // Android channel created by the app with high importance + sound.
+    channelId: "default",
   }));
 
   const { sent, failed, errors } = await sendToExpo(messages);

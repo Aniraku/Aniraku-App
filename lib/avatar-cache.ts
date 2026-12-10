@@ -28,3 +28,22 @@ function extensionFor(url: string) {
 export function avatarCacheFileName(url: string) {
   return `${hashAvatarUrl(url)}.${extensionFor(url)}`;
 }
+
+export type AvatarCacheEntry = { name: string; modifiedAt: number };
+
+/**
+ * Which cached avatar files to delete: anything past the age window, plus the
+ * oldest overflow beyond `maxFiles`. Signed upload URLs rotate, so without a
+ * bound the cache would accumulate one tiny file per refresh forever.
+ */
+export function selectAvatarCacheEvictions(
+  files: readonly AvatarCacheEntry[],
+  now: number,
+  maxAgeMs = 14 * 24 * 60 * 60_000,
+  maxFiles = 200,
+): string[] {
+  return [...files]
+    .sort((left, right) => right.modifiedAt - left.modifiedAt)
+    .filter((file, index) => index >= maxFiles || now - file.modifiedAt > maxAgeMs)
+    .map((file) => file.name);
+}

@@ -31,7 +31,7 @@
 <br>
 
 > [!IMPORTANT]
-> **v5.9.3 is the current release** — fixes the `Source returned 502` download failures after the token-link migration and treats FlixCloud as a normal HLS provider (like anikoto/animex/anv); launch popups are reduced — onboarding and the PAT-reon takeover modal are gone, the update prompt is a slim non-blocking banner, and announcements arrive once per announcement instead of every app open. Installs directly over v5.9.2.0.
+> **v5.9.4 is the current release** — adds the official Discord and Telegram channels, replaces Binance Pay with USDT on BSC (BEP20), adds private per-account avatar uploads, horizontal scrub gestures, per-episode downloads, episode-precise push deep links, and slimmer AniList payloads. Installs directly over v5.9.3.
 
 > [!CAUTION]
 >If it has saved you time, a small donation keeps it up. And the library keeps growing — **missing an anime?** Email [`sho.islam0311@proton.me`](mailto:sho.islam0311@proton.me) and it'll get added.
@@ -42,8 +42,12 @@
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 <p align="center">
-  <img src="./assets/images/binance-pay-qr.png" width="190" alt="Binance Pay QR code for UID 1098400042" /><br>
-  <sub>Binance Pay UID <code>1098400042</code> · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
+  <b>USDT · BNB Smart Chain (BEP20)</b><br>
+  <code>0x4f30f37d12a55245b30e847bad3e2243d87f8377</code><br>
+  <sub>Send USDT on BSC (BEP20) only · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
+</p>
+<p align="center">
+  <a href="https://discord.com/invite/kFajq9R9Ft">Discord</a> · <a href="https://t.me/aniraku_updates">Telegram</a>
 </p>
 
 ### How Aniraku Compares
@@ -91,7 +95,7 @@ Aniraku is open source. Voluntary support helps fund **hosting, releases, and op
 | Option | Details |
 |:--|:--|
 | Patreon | [ShoIslam](https://patreon.com/ShoIslam) |
-| Binance | UID `1098400042` (Binance Pay) |
+| USDT (BSC/BEP20) | `0x4f30f37d12a55245b30e847bad3e2243d87f8377` |
 Read the full [Support Guide](./SUPPORT.md).
 
 ### Screenshots

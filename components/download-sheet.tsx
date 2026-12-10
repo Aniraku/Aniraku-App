@@ -194,6 +194,7 @@ export function DownloadSheet({ visible, onClose, animeId, episode, language, ti
           <View style={styles.header}>
             <Text numberOfLines={2} style={styles.title}>{title}</Text>
             <Text style={styles.message}>Pick the quality to save for offline playback.</Text>
+            <Text style={styles.metaLine}>{`${language.toUpperCase()} AUDIO · ${options.length} ${options.length === 1 ? "QUALITY" : "QUALITIES"}${options.some((option) => option.audioPlaylistUrl) ? " · SEPARATE AUDIO BUNDLED" : ""}`}</Text>
           </View>
           <View style={styles.divider} />
           {options.map((option) => {
@@ -213,6 +214,7 @@ export function DownloadSheet({ visible, onClose, animeId, episode, language, ti
                 style={({ pressed }) => [styles.optionRow, (pressed || starting) && styles.optionPressed, disabled && styles.optionDisabled]}
               >
                 <Text numberOfLines={1} style={styles.optionLabel}>{option.label}</Text>
+                {option.audioPlaylistUrl ? <Text style={styles.audioTag}>AUDIO</Text> : null}
                 <Text numberOfLines={1} style={[styles.optionSize, isLive(option) && styles.optionSizeAlert, starting && styles.optionSizeActive]}>
                   {starting ? "STARTING…" : estimateLabel(estimate)}
                 </Text>
@@ -240,6 +242,8 @@ const styles = StyleSheet.create({
   header: { paddingHorizontal: 14, paddingTop: 10, paddingBottom: 12, gap: 5 },
   title: { color: nothing.white, fontSize: 16, fontWeight: "900", letterSpacing: -0.3, lineHeight: 21 },
   message: { color: nothing.muted, fontSize: 13, lineHeight: 19 },
+  metaLine: { color: nothing.dim, fontFamily: nothing.mono, fontSize: 10.5, fontWeight: "800", letterSpacing: 0.35, lineHeight: 15 },
+  audioTag: { color: nothing.muted, fontFamily: nothing.mono, fontSize: 9.5, fontWeight: "800", letterSpacing: 0.5, borderWidth: 1, borderColor: nothing.line, borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 },
   divider: { height: 1, backgroundColor: nothing.line, marginHorizontal: 10 },
   optionRow: { minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
   optionPressed: { backgroundColor: nothing.raised },

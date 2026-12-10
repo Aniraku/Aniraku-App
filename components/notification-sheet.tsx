@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
 import { AppIcon } from "@/components/app-icon";
 import { nothing } from "@/components/nothing-ui";
 import { useNotifications } from "@/hooks/use-notifications";
+import { notificationRowTarget, pushTargetRoute } from "@/lib/push-routing";
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime();
@@ -57,7 +59,12 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
               keyExtractor={(item) => String(item.id)}
               renderItem={({ item }) => (
                 <Pressable accessibilityRole="button"
-                  onPress={() => { if (!item.read) markRead.mutate(item.id); }}
+                  onPress={() => {
+                    if (!item.read) markRead.mutate(item.id);
+                    const target = notificationRowTarget(item);
+                    onClose();
+                    if (target) router.push(pushTargetRoute(target) as never);
+                  }}
                   style={[styles.row, !item.read && styles.rowUnread]}
                 >
                   <View style={styles.rowDot}>
@@ -67,6 +74,7 @@ export function NotificationSheet({ visible, onClose }: { visible: boolean; onCl
                     <Text style={styles.rowMessage} numberOfLines={2}>{item.message ?? "New update"}</Text>
                     <Text style={styles.rowTime}>{item.created_at ? timeAgo(item.created_at) : ""}</Text>
                   </View>
+                  {notificationRowTarget(item) ? <AppIcon name="chevron-right" size={16} color={nothing.muted} /> : null}
                 </Pressable>
               )}
               ItemSeparatorComponent={() => <View style={styles.separator} />}

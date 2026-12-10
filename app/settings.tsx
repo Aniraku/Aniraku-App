@@ -1,4 +1,4 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -13,7 +13,9 @@ import { useProviderSync } from "@/hooks/use-provider-sync";
 import { tokenHealth } from "@/lib/provider-sync-contract";
 import { deleteCurrentAccount, shareAccountData } from "@/lib/account";
 import { AvatarPickerSheet } from "@/components/avatar-picker-sheet";
+import { AvatarImage } from "@/components/avatar-image";
 import { avatarUrl } from "@/lib/aniraku-avatars";
+import { pickAvatarImage, uploadUserAvatar, clearUserAvatar } from "@/lib/user-avatars";
 import { checkForAnirakuUpdate, type AppRelease } from "@/lib/app-update";
 import { downloadAndInstallAnirakuUpdate } from "@/lib/android-app-installer";
 import { AppIcon } from "@/components/app-icon";
@@ -21,6 +23,8 @@ import { Toggle } from "@/components/toggle";
 import { PROVIDER_LABELS, ProviderMark, type SyncProvider } from "@/components/provider-mark";
 import { describeExport, describeImport, PROVIDER_LABELS as SYNC_LABELS } from "@/lib/provider-sync";
 import { useNsfwPreference } from "@/lib/nsfw-preference";
+import { DISCORD_URL, TELEGRAM_URL } from "@/lib/support";
+import { notificationPermissionStatus, registerPushToken, requestNotificationPermission } from "@/lib/push-notifications";
 import { showChoiceSheet, showThemedDialog, showThemedToast } from "@/components/choice-sheet";
 import { DotLabel, nothing, Signal } from "@/components/nothing-ui";
 import { NativeScreen } from "@/components/screen";
@@ -73,6 +77,10 @@ export default function SettingsScreen() {
   const nsfw = useNsfwPreference();
 
   const [notifPrefs, setNotifPrefs] = useState({ newEpisodes: true, commentReplies: true, systemAnnouncements: true });
+  const [deviceNotifications, setDeviceNotifications] = useState<"granted" | "denied" | "undetermined">("undetermined");
+  useEffect(() => {
+    void notificationPermissionStatus().then(setDeviceNotifications).catch(() => {});
+  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem("aniraku.notificationprefs").then((raw) => {
@@ -98,6 +106,7 @@ export default function SettingsScreen() {
   }, [auth.loading, auth.user]);
 
   const [avatarSheetOpen, setAvatarSheetOpen] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   if (auth.loading || !auth.user) {
     return <NativeScreen><View style={styles.redirectState}><DotLabel>ACCOUNT REQUIRED</DotLabel><Text style={styles.redirectTitle}>Opening account controls</Text><Text style={styles.redirectCopy}>Settings are available after your verified Aniraku session has been restored.</Text></View></NativeScreen>;
   }
@@ -183,7 +192,62 @@ export default function SettingsScreen() {
       showThemedToast({ message: "Avatar updated — same avatar on the website now.", tone: "info" });
     }).catch((error) => showThemedToast({ message: `Could not update avatar — ${error.message}`, tone: "error", actionLabel: "RETRY", onAction: () => setAvatarSheetOpen(true) }));
   };
-  const currentAvatar = avatarUrl(auth.profile?.avatar_url) ?? "";
+
+  /** Uploads a private avatar (owner-only bucket) and retires the public preset. */
+  const uploadAvatar = async () => {
+    if (uploadingAvatar || !auth.user) return;
+    const picked = await pickAvatarImage();
+    if (picked.status === "canceled") return;
+    if (picked.status === "denied") {
+      showThemedToast({ message: "Allow photo access in system settings to upload an avatar.", tone: "error" });
+      return;
+    }
+    if (picked.status === "unsupported") {
+      showThemedToast({ message: "The photo picker is unavailable on this device.", tone: "error" });
+      return;
+    }
+    setAvatarSheetOpen(false);
+    setUploadingAvatar(true);
+    try {
+      await uploadUserAvatar(auth.user.id, picked.uri);
+      // The public profile field must not point at a private object: clear the
+      // preset so other accounts fall back to the default instead.
+      await auth.updateProfile({ avatar_url: null });
+      await auth.refreshAvatar();
+      showThemedToast({ message: "Avatar uploaded — private to your account and synced to your devices.", tone: "info" });
+    } catch (error) {
+      showThemedToast({ message: `Could not upload avatar — ${error instanceof Error ? error.message : "try again."}`, tone: "error", actionLabel: "RETRY", onAction: () => void uploadAvatar() });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+  const currentAvatar = auth.avatarUrl || avatarUrl(auth.profile?.avatar_url) || "";
+
+  const removeUploadedAvatar = async () => {
+    if (!auth.user || uploadingAvatar) return;
+    setUploadingAvatar(true);
+    try {
+      await clearUserAvatar(auth.user.id);
+      await auth.refreshAvatar();
+      setAvatarSheetOpen(false);
+      showThemedToast({ message: "Uploaded photo removed — your public avatar is active again.", tone: "info" });
+    } catch (error) {
+      showThemedToast({ message: `Could not remove the uploaded photo — ${error instanceof Error ? error.message : "try again."}`, tone: "error" });
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const enableDeviceNotifications = async () => {
+    const granted = await requestNotificationPermission();
+    setDeviceNotifications(granted ? "granted" : "denied");
+    if (!granted) {
+      showThemedToast({ message: "Notifications are blocked by the system — allow them in Android/iOS settings, then reopen Aniraku.", tone: "error" });
+      return;
+    }
+    if (auth.user) await registerPushToken(auth.user.id);
+    showThemedToast({ message: "Device notifications enabled — new episodes and replies can reach this device.", tone: "info" });
+  };
 
   const clearHistory = () => showThemedDialog({ kicker: "HISTORY", title: "Clear watch history?", message: "This removes every synchronized history entry from your Aniraku account.", confirmLabel: "CLEAR", destructive: true, onConfirm: () => void history.clear.mutateAsync().catch((error) => showThemedToast({ message: `Could not clear history — ${error.message}`, tone: "error", actionLabel: "RETRY", onAction: clearHistory })) });
   const clearBookmarks = () => showThemedDialog({ kicker: "SAVED", title: "Clear saved titles?", message: "This removes every synchronized bookmark from your Aniraku account.", confirmLabel: "CLEAR", destructive: true, onConfirm: () => void bookmarks.clear.mutateAsync().catch((error) => showThemedToast({ message: `Could not clear bookmarks — ${error.message}`, tone: "error", actionLabel: "RETRY", onAction: clearBookmarks })) });
@@ -241,9 +305,9 @@ export default function SettingsScreen() {
       <View style={styles.rowIcon}><AppIcon name="account-edit-outline" size={18} color={nothing.muted} /></View>
       <Pressable accessibilityRole="button" accessibilityLabel="Change avatar" onPress={() => setAvatarSheetOpen(true)} style={styles.rowBody}>
         <Text style={styles.rowLabel}>Avatar</Text>
-        <Text style={styles.rowMeta}>Pick from the Aniraku avatar set — synced with the website</Text>
+        <Text style={styles.rowMeta}>Upload your own (private) or pick from the Aniraku set</Text>
       </Pressable>
-      {currentAvatar ? <Image source={{ uri: currentAvatar }} style={styles.avatarPreview} /> : null}
+      {currentAvatar ? <AvatarImage uri={currentAvatar} name={auth.profile?.display_name || auth.profile?.username} size={34} /> : null}
       <AppIcon name="chevron-right" size={16} color={nothing.muted} />
     </View>
     <View style={styles.row}>
@@ -251,6 +315,14 @@ export default function SettingsScreen() {
       <Pressable accessibilityRole="button" onPress={() => void auth.signOut().then(() => router.back())} style={styles.rowBody}>
         <Text style={styles.rowLabel}>{t("settings.signOut")}</Text>
       </Pressable>
+    </View>
+    <View style={styles.row}>
+      <View style={styles.rowIcon}><AppIcon name="lock" size={18} color={nothing.muted} /></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Change password" onPress={() => router.push({ pathname: "/auth", params: { mode: "recovery" } } as never)} style={styles.rowBody}>
+        <Text style={styles.rowLabel}>Change password</Text>
+        <Text style={styles.rowMeta}>Update the password for this account</Text>
+      </Pressable>
+      <AppIcon name="chevron-right" size={16} color={nothing.muted} />
     </View>
 
     {/* ── Application ── */}
@@ -286,6 +358,14 @@ export default function SettingsScreen() {
 
     {/* ── Notifications ── */}
     <View style={styles.section}><DotLabel>{t("settings.notifications")}</DotLabel></View>
+    <View style={styles.row}>
+      <View style={styles.rowIcon}><AppIcon name={deviceNotifications === "granted" ? "bell" : "bell-outline"} size={18} color={deviceNotifications === "granted" ? nothing.green : nothing.muted} /></View>
+      <View style={styles.rowBody}>
+        <Text style={styles.rowLabel}>Device notifications</Text>
+        <Text style={styles.rowMeta}>{deviceNotifications === "granted" ? "Allowed — pushes can reach this device." : deviceNotifications === "denied" ? "Blocked in system settings — alerts stay in the app." : "Allow Aniraku to send push alerts to this device."}</Text>
+      </View>
+      {deviceNotifications === "granted" ? <Signal label="ON" tone="positive" /> : <Pressable accessibilityRole="button" onPress={() => void enableDeviceNotifications()} style={styles.rowAction}><Text style={styles.rowActionText}>ENABLE</Text></Pressable>}
+    </View>
     <Pressable accessible accessibilityRole="switch" accessibilityState={{ checked: notifPrefs.newEpisodes }} accessibilityLabel={t("settings.newEpisodes")} onPress={() => toggleNotifPref("newEpisodes")} style={styles.row}>
       <View style={styles.rowIcon}><AppIcon name="bell" size={18} color={notifPrefs.newEpisodes ? nothing.red : nothing.muted} /></View>
       <View style={styles.rowBody}>
@@ -396,6 +476,25 @@ export default function SettingsScreen() {
       </Pressable>
     </View>
 
+    {/* ── Community ── */}
+    <View style={styles.section}><DotLabel>COMMUNITY</DotLabel></View>
+    <View style={styles.row}>
+      <View style={styles.rowIcon}><AppIcon name="discord" size={18} color={nothing.muted} /></View>
+      <Pressable accessibilityRole="link" accessibilityLabel="Join the Aniraku Discord" onPress={() => void WebBrowser.openBrowserAsync(DISCORD_URL, { toolbarColor: nothing.black, controlsColor: nothing.white, showTitle: false }).catch(() => {})} style={styles.rowBody}>
+        <Text style={styles.rowLabel}>Discord</Text>
+        <Text style={styles.rowMeta}>Chat, support, and watch parties</Text>
+      </Pressable>
+      <AppIcon name="open-in-new" size={16} color={nothing.muted} />
+    </View>
+    <View style={styles.row}>
+      <View style={styles.rowIcon}><AppIcon name="telegram" size={18} color={nothing.muted} /></View>
+      <Pressable accessibilityRole="link" accessibilityLabel="Join the Aniraku Telegram updates channel" onPress={() => void WebBrowser.openBrowserAsync(TELEGRAM_URL, { toolbarColor: nothing.black, controlsColor: nothing.white, showTitle: false }).catch(() => {})} style={styles.rowBody}>
+        <Text style={styles.rowLabel}>Telegram</Text>
+        <Text style={styles.rowMeta}>Release and maintenance updates</Text>
+      </Pressable>
+      <AppIcon name="open-in-new" size={16} color={nothing.muted} />
+    </View>
+
     {/* ── Support / Legal ── */}
     <View style={styles.section}><DotLabel>{t("settings.supportLegal")}</DotLabel></View>
     <View style={styles.row}>
@@ -433,12 +532,12 @@ export default function SettingsScreen() {
       </Pressable>
     </View>
     <Text style={styles.footnote}>Deletion removes your synchronized data before removing your authentication record.</Text>
-      <AvatarPickerSheet visible={avatarSheetOpen} currentUrl={currentAvatar} onClose={() => setAvatarSheetOpen(false)} onPick={saveAvatar} />
+      <AvatarPickerSheet visible={avatarSheetOpen} currentUrl={currentAvatar} onClose={() => setAvatarSheetOpen(false)} onPick={saveAvatar} onUpload={uploadAvatar} onRemove={removeUploadedAvatar} uploading={uploadingAvatar} hasUploaded={Boolean(auth.avatarUrl)} />
   </NativeScreen>;
 }
 
 const styles = StyleSheet.create({
-  avatarPreview: { width: 34, height: 34, borderRadius: 6, borderWidth: 1, borderColor: nothing.line },
+
   redirectState: { flex: 1, paddingHorizontal: 24, justifyContent: "center", gap: 9 },
   redirectTitle: { color: nothing.white, fontSize: 24, fontWeight: "900", letterSpacing: -0.6 },
   redirectCopy: { color: nothing.muted, fontSize: 13, lineHeight: 19, maxWidth: 290 },

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { DeviceEventEmitter, Platform } from "react-native";
+import { AppState, DeviceEventEmitter, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
@@ -19,7 +19,8 @@ import {
   type EpisodeNotificationInput,
 } from "@/lib/episode-notifications";
 import { supabase } from "@/lib/supabase";
-import { registerPushToken } from "@/lib/push-notifications";
+import { ensureNotificationChannel, registerPushToken } from "@/lib/push-notifications";
+import { parsePushTarget, pushTargetRoute } from "@/lib/push-routing";
 import { checkNewEpisodes } from "@/lib/check-new-episodes";
 import { useAnirakuAuth } from "@/providers/auth-provider";
 
@@ -92,55 +93,93 @@ Notifications.setNotificationHandler({
   },
 });
 
-async function registerForPushNotifications(userId: string): Promise<string | null> {
-  if (Platform.OS === "web") return null;
-  const { status: existingStatus } = await Notifications.getPermissionsAsync();
-  let finalStatus = existingStatus;
-  if (existingStatus !== "granted") {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
-  }
-  if (finalStatus !== "granted") return null;
-  const token = await Notifications.getExpoPushTokenAsync({ projectId: "e96fc02e-d968-4f13-a688-0d553d855df7" });
-  const tokenData = token.data;
-  if (!tokenData) return null;
-  // Persist the Expo push token to Supabase so the backend can push to this
-  // device even when the app is closed (FCM on Android, APNs on iOS).
-  await registerPushToken(userId);
-  return tokenData;
-}
-
 export function NotificationsProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { user } = useAnirakuAuth();
   const queryClient = useQueryClient();
   const notificationListener = useRef<Notifications.EventSubscription | null>(null);
   const responseListener = useRef<Notifications.EventSubscription | null>(null);
+  const lastPushRefresh = useRef<{ userId: string; at: number }>({ userId: "", at: 0 });
 
   useEffect(() => {
     // Push listeners are native-only: on web they warn and do nothing.
     if (Platform.OS === "web") return;
-    if (user?.id) {
-      registerForPushNotifications(user.id).catch(() => {});
+    const userId = user?.id ?? null;
+    void ensureNotificationChannel();
+
+    const refreshRegistration = (force = false) => {
+      if (!userId) return;
+      const now = Date.now();
+      const last = lastPushRefresh.current;
+      if (!force && last.userId === userId && now - last.at < 6 * 60 * 60_000) return;
+      lastPushRefresh.current = { userId, at: now };
+      void registerPushToken(userId).catch(() => {});
+    };
+
+    if (userId) {
+      refreshRegistration(true);
       // Scan bookmarked anime for newly aired sub/dub episodes and push
       // affected users. Fire-and-forget; failures are silently ignored.
       void checkNewEpisodes().catch(() => {});
     }
 
-    notificationListener.current = Notifications.addNotificationReceivedListener((_notification) => {});
-
-    responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data;
-      if (data?.animeId) {
-        router.push({ pathname: "/anime/[id]", params: { id: String(data.animeId) } } as never);
+    notificationListener.current = Notifications.addNotificationReceivedListener((notification) => {
+      // The inbox is often open behind a foreground push: refresh its query
+      // so the row and unread badge appear without a manual reload.
+      const content = notification.request.content;
+      if (userId) void queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
+      const target = parsePushTarget(content.data, content.body);
+      if (target?.notificationId) {
+        // Foreground notification = already seen; mark the inbox row read.
+        void (async () => {
+          try { await supabase.from("notifications").update({ read: true }).eq("id", target.notificationId); } catch { /* best effort */ }
+        })();
       }
+    });
+
+    const handledResponseIds = new Set<string>();
+    const handleResponse = (response: Notifications.NotificationResponse) => {
+      const identifier = response.notification.request.identifier;
+      if (identifier && handledResponseIds.has(identifier)) return;
+      if (identifier) handledResponseIds.add(identifier);
+      const content = response.notification.request.content;
+      const target = parsePushTarget(content.data, content.body);
+      if (!target) return;
+      if (userId && target.notificationId) {
+        void (async () => {
+          try {
+            await supabase.from("notifications").update({ read: true }).eq("id", target.notificationId).eq("user_id", userId);
+            await queryClient.invalidateQueries({ queryKey: ["notifications", userId] });
+          } catch {
+            // Best effort — navigation must not wait on the inbox update.
+          }
+        })();
+      }
+      // Episode-aware: a new-episode push opens the exact player episode.
+      router.push(pushTargetRoute(target) as never);
+    };
+
+    responseListener.current = Notifications.addNotificationResponseReceivedListener(handleResponse);
+
+    // Cold start: the tap that launched the app is held by the OS rather than
+    // emitted to the listener that subscribed a moment later.
+    void Notifications.getLastNotificationResponseAsync().then((response) => {
+      if (!response) return;
+      handleResponse(response);
+      void Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    }).catch(() => {});
+
+    const appStateSubscription = AppState.addEventListener("change", (state) => {
+      // Refresh last_seen_at and pick up token rotation on foreground.
+      if (state === "active") refreshRegistration();
     });
 
     return () => {
       notificationListener.current?.remove();
       responseListener.current?.remove();
+      appStateSubscription.remove();
     };
-  }, [router, user?.id]);
+  }, [queryClient, router, user?.id]);
 
   // Settings → "Comment Replies" / "System Announcements": rows of suppressed
   // types are auto-marked read so they never badge the inbox or show up under

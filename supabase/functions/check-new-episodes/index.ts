@@ -31,13 +31,20 @@ function isExpoPushToken(token: unknown): token is string {
   return typeof token === "string" && token.startsWith("ExponentPushToken[");
 }
 
+/** Older notification rows have no episode column — recover it from the body. */
+function episodeFromMessage(message: unknown): number | null {
+  const match = String(message ?? "").match(/\bEpisode\s+(\d{1,5})\b/i);
+  const parsed = match ? Number(match[1]) : 0;
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
 /** Send one push message to a list of Expo tokens. Returns sent/failed counts. */
 async function pushToTokens(tokens: string[], title: string, body: string, data: Record<string, unknown>): Promise<{ sent: number; failed: number }> {
   if (tokens.length === 0) return { sent: 0, failed: 0 };
   let sent = 0;
   let failed = 0;
   for (let i = 0; i < tokens.length; i += 100) {
-    const batch = tokens.slice(i, i + 100).map((to) => ({ to, title, body, data, sound: "default", ttl: 86_400, priority: "high" as const }));
+    const batch = tokens.slice(i, i + 100).map((to) => ({ to, title, body, data, sound: "default", ttl: 86_400, priority: "high" as const, channelId: "default" }));
     const res = await fetch(EXPO_PUSH_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -100,7 +107,7 @@ Deno.serve(async (request) => {
   try {
   const { data: rows, error: relayError } = await admin
     .from("notifications")
-    .select("id, user_id, message, anime_id, created_at")
+    .select("id, user_id, message, anime_id, episode, created_at")
     .eq("type", "new_episode")
     .is("pushed_at", null)
     .gt("created_at", new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
@@ -109,10 +116,20 @@ Deno.serve(async (request) => {
   if (relayError) return json({ error: `notifications query: ${relayError.message}` }, 500);
 
   // Collapse to the latest pending row per user — one push per user per pass.
-  const byUser = new Map<string, { id: string; message: string; animeId: number | null; createdAt: string }>();
+  const byUser = new Map<string, { id: string; message: string; animeId: number | null; episode: number | null; createdAt: string }>();
   for (const row of rows ?? []) {
     const prev = byUser.get(row.user_id);
-    if (!prev || String(row.created_at) >= String(prev.created_at)) byUser.set(row.user_id, row);
+    if (!prev || String(row.created_at) >= String(prev.created_at)) {
+      byUser.set(row.user_id, {
+        id: String(row.id),
+        message: String(row.message ?? ""),
+        animeId: row.anime_id ?? null,
+        episode: Number.isInteger(Number(row.episode)) && Number(row.episode) > 0
+          ? Number(row.episode)
+          : episodeFromMessage(row.message),
+        createdAt: String(row.created_at),
+      });
+    }
   }
 
   const { data: tokenRows } = await admin
@@ -143,7 +160,12 @@ Deno.serve(async (request) => {
       continue;
     }
     try {
-      const { sent } = await pushToTokens(tokens, "New episode", row.message, { type: "new_episode", animeId: row.anime_id ?? undefined });
+      const { sent } = await pushToTokens(tokens, "New episode", row.message, {
+        type: "new_episode",
+        animeId: row.animeId ?? undefined,
+        episode: row.episode ?? undefined,
+        notificationId: row.id,
+      });
       pushes += sent;
       // Delivered to every registered token — stamp. A partial delivery
       // (some tokens rejected) also stamps: the rejected tokens are stale

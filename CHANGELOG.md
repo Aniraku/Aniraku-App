@@ -4,6 +4,29 @@
 
 This is the public record of meaningful native Android releases. For the currently installable build, open [GitHub Releases](https://github.com/Aniraku/Aniraku-App/releases/latest).
 
+## v5.9.4 (V5.9.4) — community channels, private avatars, player and push upgrades
+
+`FEATURE / PRIVACY / PERFORMANCE`
+
+### Added
+- **Official community channels**: Discord (`discord.com/invite/kFajq9R9Ft`) and Telegram updates (`t.me/aniraku_updates`) now live in Settings and the Support screen, matching the website.
+- **USDT support route**: the retired Binance Pay QR/UID is replaced by **USDT on BNB Smart Chain (BEP20)** at the same address the website publishes, alongside Patreon.
+- **Private avatar uploads**: pick a photo, crop square, compress to a 512px JPEG, and upload to a private Supabase bucket. Only the signed-in account can read it (owner-only RLS + signed URLs), it syncs to that account's devices, and the 2 MB bucket cap protects free-tier storage. Choosing a public preset retires the upload.
+- **Per-episode download action**: each episode row now opens the quality/size sheet directly in the player, with separate-audio rows labelled.
+- **Sign-up hardening**: confirm-password field, live strength meter, 8+ character gate, reserved usernames, friendly rate-limit/weak-password copy, a resend cooldown that survives app restarts, and a real “this email already has an account” path. The password is kept in memory after sign-up so the automatic sign-in actually works once the confirmation link is tapped.
+- **Change password from Settings** for signed-in accounts (same strength rules and confirmation field).
+
+### Fixed
+- **Player gestures**: horizontal drag now scrubs with a live target HUD (it previously cancelled into a no-op), gesture zones use the real player width instead of the window, and a volume swipe unmutes playback.
+- **Unverified sign-in**: an unconfirmed account now lands on a step-by-step verification checklist (inbox, Spam/Junk, Promotions/Updates, resend, “I’ve confirmed”) instead of a generic error.
+- **Push precision**: episode pushes deep-link to `/watch/{id}?ep={n}` (including cold start), inbox rows navigate to the episode, foreground pushes refresh the inbox, and sign-out removes only this device’s token instead of every device’s.
+- **AniList payloads**: discovery/search/recommendation/relation queries now request only the fields their UI paints, and the response cache is bounded.
+
+### Changed
+- Android notification channel registered with high importance, sound and vibration; Settings shows a device-permission row with an enable action.
+- **Unverified-account housekeeping**: all 610 stale unverified signups were purged (they held only a profile and auth identity; zero activity), and a daily pg_cron job now deletes accounts that remain unconfirmed after 24 hours. Verified users are never touched.
+- Same-major dependencies updated (Supabase 2.120, React Query 5.108, tRPC 11.36, axios 1.22, hls.js 1.7.5, zod 4.6, react-native-video 6.20). Expo stays on the proven SDK 54 legacy-architecture line.
+
 ## v5.9.3 (V5.9.3) — download 502 fixed, FlixCloud as HLS, fewer launch popups
 
 `FIX / POPUP-REDUCTION`

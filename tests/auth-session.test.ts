@@ -1,7 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { serverUserCanStartSession, sessionIsVerified } from "../lib/auth-session";
+import {
+  EmailVerificationRequiredError,
+  isEmailVerificationRequiredError,
+  isSupabaseEmailNotConfirmedError,
+  serverUserCanStartSession,
+  sessionIsVerified,
+} from "../lib/auth-session";
 
 describe("verified native session policy", () => {
+  it("turns Supabase's unconfirmed-email refusal into a typed, address-carrying error", () => {
+    expect(isSupabaseEmailNotConfirmedError({ code: "email_not_confirmed" })).toBe(true);
+    expect(isSupabaseEmailNotConfirmedError({ message: "Email not confirmed" })).toBe(true);
+    expect(isSupabaseEmailNotConfirmedError({ code: "invalid_credentials" })).toBe(false);
+    const error = new EmailVerificationRequiredError("  member@aniraku.tech ");
+    expect(isEmailVerificationRequiredError(error)).toBe(true);
+    expect(error.email).toBe("member@aniraku.tech");
+  });
+
   it("rejects an absent or unverified email session", () => {
     expect(sessionIsVerified(null)).toBe(false);
     expect(sessionIsVerified({ user: { email_confirmed_at: null, app_metadata: { provider: "email" } } })).toBe(false);

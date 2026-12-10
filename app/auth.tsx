@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as Linking from "expo-linking";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router, useLocalSearchParams } from "expo-router";
 import { Animated, AppState, Easing, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { useAnirakuAuth } from "@/providers/auth-provider";
 import { supabase } from "@/lib/supabase";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { readCallbackValue, signUpVerificationNotice, verificationResentNotice } from "@/lib/auth-redirect";
-import { emailProblemOrTypo } from "@/lib/auth-validation";
+import { isEmailVerificationRequiredError } from "@/lib/auth-session";
+import { emailProblemOrTypo, friendlyAuthError, passwordProblem, passwordStrength, usernameProblem } from "@/lib/auth-validation";
 import { APP_CONFIG } from "@/lib/app-config";
 import { AnirakuMark, DotLabel, NothingButton, NothingCard, nothing, Signal } from "@/components/nothing-ui";
 import { AppIcon } from "@/components/app-icon";
@@ -24,7 +26,10 @@ const MODE_COPY: Record<Mode, { heading: string; lead: string; action: string; b
 type VerificationPending = { email: string; detail: string } | null;
 type EmailCheck = { state: "checking" | "ok" | "invalid" | "exists" | "no-mx" | "no-mailbox"; hint: string; suggestion?: string } | null;
 type UsernameState = "idle" | "checking" | "available" | "taken";
-type FocusedField = "username" | "email" | "password" | null;
+type FocusedField = "username" | "email" | "password" | "confirmPassword" | null;
+
+/** Survives app restarts so the resend button cannot spam Supabase. */
+const RESEND_COOLDOWN_KEY = "aniraku.verification-resend.v1";
 
 export default function AuthScreen() {
   const params = useLocalSearchParams<{ mode?: string; code?: string; token_hash?: string; type?: string }>();
@@ -33,15 +38,18 @@ export default function AuthScreen() {
   const [mode, setMode] = useState<Mode>(params.mode === "recovery" ? "recovery" : "signIn");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [username, setUsername] = useState("");
   const [message, setMessage] = useState<string | null>(params.mode === "confirmed" ? "Email verified. You can sign in now." : null);
   const [verificationPending, setVerificationPending] = useState<VerificationPending>(null);
   const [resendingVerification, setResendingVerification] = useState(false);
+  const [checkingVerification, setCheckingVerification] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<FocusedField>(null);
   const emailInputRef = useRef<TextInput | null>(null);
   const passwordInputRef = useRef<TextInput | null>(null);
+  const confirmPasswordInputRef = useRef<TextInput | null>(null);
   // "Check your mail" confirmation — the last look at the address before the
   // verification mail (and the account) exists.
   const [confirmingEmail, setConfirmingEmail] = useState(false);
@@ -86,7 +94,7 @@ export default function AuthScreen() {
 
   useEffect(() => {
     const value = username.trim().toLowerCase();
-    if (mode !== "signUp" || value.length < 3) { setUsernameState("idle"); return; }
+    if (mode !== "signUp" || usernameProblem(value)) { setUsernameState("idle"); return; }
     const handle = setTimeout(() => {
       setUsernameState("checking");
       supabase.from("profiles").select("id", { head: true, count: "exact" }).eq("username", value).then(({ count, error: usernameError }) => setUsernameState(usernameError ? "idle" : count ? "taken" : "available"));
@@ -145,16 +153,36 @@ export default function AuthScreen() {
     return () => sub.remove();
   }, [verificationPending?.email, email, password, busy, auth]);
   useEffect(() => {
+    if (!verificationPending?.email) return;
+    void AsyncStorage.getItem(RESEND_COOLDOWN_KEY).then((raw) => {
+      if (!raw) { setResendCooldown(0); return; }
+      try {
+        const stored = JSON.parse(raw) as { email?: unknown; until?: unknown };
+        if (String(stored.email ?? "") !== verificationPending.email) { setResendCooldown(0); return; }
+        const remaining = Math.ceil((Number(stored.until) - Date.now()) / 1000);
+        setResendCooldown(Number.isFinite(remaining) && remaining > 0 ? remaining : 0);
+      } catch {
+        setResendCooldown(0);
+      }
+    }).catch(() => {});
+  }, [verificationPending?.email]);
+  useEffect(() => {
     if (!cooldownActive) return;
     const timer = setInterval(() => setResendCooldown((current) => Math.max(0, current - 1)), 1000);
     return () => clearInterval(timer);
   }, [cooldownActive]);
+
+  const startResendCooldown = (emailAddress: string) => {
+    setResendCooldown(60);
+    void AsyncStorage.setItem(RESEND_COOLDOWN_KEY, JSON.stringify({ email: emailAddress, until: Date.now() + 60_000 })).catch(() => {});
+  };
 
   /** Switch modes without dragging the previous mode's status along. */
   const switchMode = (next: Mode) => {
     setError(null);
     setMessage(null);
     setShowPassword(false);
+    setConfirmPassword("");
     setMode(next);
   };
 
@@ -167,10 +195,24 @@ export default function AuthScreen() {
     try {
       const signupEmail = email.trim();
       const signupUsername = username.trim().toLowerCase();
-      await auth.signUp(signupEmail, password, signupUsername);
-      setMode("signIn"); setPassword(""); setMessage(null);
+      const result = await auth.signUp(signupEmail, password, signupUsername);
+      if (result.existingAccount) {
+        // Supabase hides an existing address behind an empty identities array.
+        // Do not pretend a fresh confirmation mail was sent.
+        setMode("signIn");
+        setPassword("");
+        setVerificationPending(null);
+        setMessage("This email already has an Aniraku account. Sign in below — if it isn’t confirmed yet, we’ll show the verification steps.");
+        return;
+      }
+      setMode("signIn");
+      setMessage(null);
       setVerificationPending({ email: signupEmail, detail: signUpVerificationNotice(signupEmail) });
-    } catch (submitError) { setError(submitError instanceof Error ? submitError.message : "Authentication could not be completed."); }
+      // Keep the password in memory so the foreground auto-retry can finish
+      // signing in the moment the confirmation lands. Clearing it here made
+      // "we sign you in automatically" impossible.
+      startResendCooldown(signupEmail);
+    } catch (submitError) { setError(friendlyAuthError(submitError)); }
     finally { signUpInFlight.current = false; setBusy(false); }
   };
 
@@ -194,10 +236,12 @@ export default function AuthScreen() {
         // verification provider): a confirmed missing mailbox would burn a
         // Supabase confirmation email for nothing — block before submit.
         if (emailCheck?.state === "no-mailbox") throw new Error("This mailbox doesn't exist — the address can't receive the verification email. Double-check it.");
-        if (!username.trim()) throw new Error("Choose a username.");
-        if (!password) throw new Error("Create a password.");
+        const usernameIssue = usernameProblem(username);
+        if (usernameIssue) throw new Error(usernameIssue);
+        const passwordIssue = passwordProblem(password);
+        if (passwordIssue) throw new Error(passwordIssue);
+        if (password !== confirmPassword) throw new Error("The two passwords don’t match. Re-enter them.");
         if (!acceptedTerms) throw new Error("Accept the Terms and Privacy policy to continue.");
-        if (!/^[a-z0-9_]{3,20}$/.test(username.trim().toLowerCase())) throw new Error("Use 3–20 lowercase letters, numbers, or underscores for your username.");
         if (usernameState === "taken") throw new Error("That username is already in use.");
         // Last-chance check before the account exists: a mistyped address
         // means the verification mail never arrives and the signup dead-ends.
@@ -205,9 +249,22 @@ export default function AuthScreen() {
         return;
       }
       if (mode === "forgot") { const emailProblem = emailProblemOrTypo(email); if (emailProblem) throw new Error(emailProblem); setBusy(true); await auth.sendRecovery(email.trim()); setMessage("A password-reset link has been sent if this email belongs to an account."); return; }
-      if (!password) throw new Error("Enter a new password.");
+      const passwordIssue = passwordProblem(password);
+      if (passwordIssue) throw new Error(passwordIssue);
+      if (password !== confirmPassword) throw new Error("The two passwords don’t match. Re-enter them.");
       setBusy(true); await auth.updatePassword(password); setMessage("Password updated. You can continue to Aniraku."); setTimeout(() => router.replace("/(tabs)" as never), 600);
-    } catch (submitError) { setError(submitError instanceof Error ? submitError.message : "Authentication could not be completed."); }
+    } catch (submitError) {
+      if (isEmailVerificationRequiredError(submitError)) {
+        // The account exists but the email was never confirmed. Take the user
+        // straight to the verification checklist with their exact address.
+        const pendingEmail = submitError.email || email.trim();
+        setError(null);
+        setMessage(null);
+        setVerificationPending({ email: pendingEmail, detail: signUpVerificationNotice(pendingEmail) });
+        return;
+      }
+      setError(friendlyAuthError(submitError));
+    }
     finally { setBusy(false); }
   };
   const resendVerification = async () => {
@@ -215,11 +272,35 @@ export default function AuthScreen() {
     setResendingVerification(true); setError(null);
     try {
       await auth.resendVerification(verificationPending.email);
-      setResendCooldown(60);
+      startResendCooldown(verificationPending.email);
       setVerificationPending({ email: verificationPending.email, detail: verificationResentNotice(verificationPending.email) });
     } catch (resendError) {
-      setError(resendError instanceof Error ? resendError.message : "Verification email could not be resent. Try again shortly.");
+      setError(friendlyAuthError(resendError));
     } finally { setResendingVerification(false); }
+  };
+
+  /** User says they confirmed — retry the password sign-in with the email in
+   *  hand. Without a password (deep-link path) fall back to the sign-in form. */
+  const checkVerification = async () => {
+    if (!verificationPending?.email || busy || checkingVerification) return;
+    if (!password) {
+      setVerificationPending(null);
+      setMode("signIn");
+      setMessage("Enter your password to finish signing in.");
+      return;
+    }
+    setCheckingVerification(true); setError(null);
+    try {
+      await auth.signIn(verificationPending.email, password);
+      setVerificationPending(null);
+      setMessage("Email verified. Signing you in to Aniraku.");
+    } catch (checkError) {
+      if (isEmailVerificationRequiredError(checkError)) {
+        setError("Still not confirmed. Open the newest email and tap “Confirm email address”, then try again.");
+      } else {
+        setError(friendlyAuthError(checkError));
+      }
+    } finally { setCheckingVerification(false); }
   };
   const copy = MODE_COPY[mode];
   const heading = verificationPending ? "Check your email" : copy.heading;
@@ -227,6 +308,7 @@ export default function AuthScreen() {
   const action = copy.action;
   const busyAction = copy.busy;
 
+  const usernameIssue = username.trim() ? usernameProblem(username) : null;
   const usernameField = mode === "signUp" ? (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>Username</Text>
@@ -247,8 +329,8 @@ export default function AuthScreen() {
         style={[styles.input, focusedField === "username" && styles.inputFocused]}
       />
       <Signal
-        label={usernameState === "checking" ? "Checking availability…" : usernameState === "taken" ? "That username is taken." : usernameState === "available" ? "That username is available." : "3–20 lowercase letters, numbers, or underscores."}
-        tone={usernameState === "taken" ? "signal" : usernameState === "available" ? "positive" : "muted"}
+        label={usernameState === "checking" ? "Checking availability…" : usernameState === "taken" ? "That username is taken." : usernameState === "available" ? "That username is available." : usernameIssue ?? "3–20 lowercase letters, numbers, or underscores."}
+        tone={usernameState === "taken" || usernameIssue ? "signal" : usernameState === "available" ? "positive" : "muted"}
       />
     </View>
   ) : null;
@@ -298,6 +380,8 @@ export default function AuthScreen() {
     </View>
   ) : null;
 
+  const needsPasswordConfirmation = mode === "signUp" || mode === "recovery";
+  const strength = passwordStrength(password);
   const passwordField = mode !== "forgot" ? (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{mode === "recovery" ? "New password" : "Password"}</Text>
@@ -314,8 +398,8 @@ export default function AuthScreen() {
           placeholderTextColor={nothing.placeholder}
           onFocus={() => setFocusedField("password")}
           onBlur={() => setFocusedField(null)}
-          onSubmitEditing={() => void submit()}
-          returnKeyType={mode === "recovery" ? "done" : "go"}
+          onSubmitEditing={() => { if (needsPasswordConfirmation) confirmPasswordInputRef.current?.focus(); else void submit(); }}
+          returnKeyType={needsPasswordConfirmation ? "next" : "go"}
           accessibilityLabel={mode === "recovery" ? "New password" : "Password"}
           style={styles.input}
         />
@@ -329,6 +413,40 @@ export default function AuthScreen() {
           <AppIcon name={showPassword ? "eye-off-outline" : "eye-outline"} size={18} color={nothing.muted} />
         </Pressable>
       </View>
+      {mode === "signUp" ? (
+        <View style={styles.strengthBlock}>
+          <View style={styles.strengthBars}>
+            {[0, 1, 2].map((step) => <View key={step} style={[styles.strengthBar, strength.score > step && (strength.score === 1 ? styles.strengthWeak : strength.score === 2 ? styles.strengthGood : styles.strengthStrong)]} />)}
+          </View>
+          <Text style={styles.strengthLabel}>{`Password strength: ${strength.label}`}</Text>
+          <Text style={styles.passwordHint}>Use 8+ characters. Mix letters, numbers, and a symbol for a stronger password.</Text>
+        </View>
+      ) : null}
+    </View>
+  ) : null;
+
+  const confirmPasswordField = needsPasswordConfirmation ? (
+    <View style={styles.field}>
+      <Text style={styles.fieldLabel}>Confirm password</Text>
+      <TextInput
+        ref={confirmPasswordInputRef}
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        secureTextEntry={!showPassword}
+        autoCapitalize="none"
+        autoComplete="new-password"
+        textContentType="newPassword"
+        placeholder="••••••••"
+        placeholderTextColor={nothing.placeholder}
+        onFocus={() => setFocusedField("confirmPassword")}
+        onBlur={() => setFocusedField(null)}
+        onSubmitEditing={() => void submit()}
+        returnKeyType="done"
+        accessibilityLabel="Confirm password"
+        style={[styles.input, styles.confirmInput, focusedField === "confirmPassword" && styles.inputFocused]}
+      />
+      {confirmPassword && confirmPassword !== password ? <Signal label="Passwords don’t match yet." tone="signal" /> : null}
+      {confirmPassword && confirmPassword === password ? <Signal label="Passwords match." tone="positive" /> : null}
     </View>
   ) : null;
 
@@ -356,20 +474,31 @@ export default function AuthScreen() {
 
   const verificationView = verificationPending ? (
     <NothingCard style={styles.verificationCard}>
+      <Signal label="EMAIL NOT CONFIRMED" tone="signal" />
+      <Text style={styles.verificationEmailLabel}>The confirmation email goes to</Text>
       <View style={styles.addressBox}>
         <Text selectable style={styles.addressText}>{verificationPending.email}</Text>
       </View>
       <View style={styles.steps}>
-        <Text style={styles.step}>Open the email from Aniraku.</Text>
-        <Text style={styles.step}>Tap “Confirm email address”.</Text>
-        <Text style={styles.step}>Return here to sign in.</Text>
+        <Text style={styles.step}><Text style={styles.stepNumber}>1. </Text>Open that inbox — the Aniraku mail usually arrives within a minute.</Text>
+        <Text style={styles.step}><Text style={styles.stepNumber}>2. </Text>Tap “Confirm email address” inside the email.</Text>
+        <Text style={styles.step}><Text style={styles.stepNumber}>3. </Text>Nothing there? Check Spam/Junk and the Promotions/Updates tabs, and make sure the address above has no typo.</Text>
+        <Text style={styles.step}><Text style={styles.stepNumber}>4. </Text>Come back here — we sign you in automatically once the confirmation lands. Or tap the check button below.</Text>
       </View>
+      <Text style={styles.verificationNote}>Confirmation links expire after 24 hours. Requesting another email invalidates older links — always use the newest one.</Text>
       {error ? <Signal label={error} tone="signal" /> : null}
+      <NothingButton
+        sentence
+        label={checkingVerification ? "Checking…" : "I’ve confirmed — sign in"}
+        onPress={() => void checkVerification()}
+        loading={checkingVerification}
+        disabled={resendingVerification}
+      />
       <NothingButton
         sentence
         label={resendingVerification ? "Sending…" : resendCooldown > 0 ? `Resend available in ${resendCooldown}s` : "Send another email"}
         onPress={() => void resendVerification()}
-        disabled={resendingVerification || resendCooldown > 0}
+        disabled={resendingVerification || checkingVerification || resendCooldown > 0}
       />
       <NothingButton sentence label="Back to sign in" variant="outline" onPress={() => { setVerificationPending(null); setMessage("Once your email is confirmed, you can sign in."); }} />
       <Pressable accessibilityRole="button" onPress={() => { setVerificationPending(null); setError(null); setMode("signUp"); }} style={({ pressed }) => [styles.changeEmail, pressed && styles.pressedSubtle]}>
@@ -404,6 +533,7 @@ export default function AuthScreen() {
                   {usernameField}
                   {emailField}
                   {passwordField}
+                  {confirmPasswordField}
                   {termsField}
                   {error ? <Signal label={error} tone="signal" /> : null}
                   {message ? <Signal label={message} tone="positive" /> : null}
@@ -464,6 +594,15 @@ const styles = StyleSheet.create({
   form: { marginTop: 24, padding: 18, gap: 16 },
   field: { gap: 8 },
   fieldLabel: { color: nothing.muted, fontSize: 13, fontWeight: "600", fontFamily: nothing.font },
+  confirmInput: { borderBottomWidth: 1, borderBottomColor: nothing.line, paddingHorizontal: 0 },
+  strengthBlock: { gap: 6, marginTop: 2 },
+  strengthBars: { flexDirection: "row", gap: 4 },
+  strengthBar: { flex: 1, height: 3, borderRadius: 2, backgroundColor: nothing.line },
+  strengthWeak: { backgroundColor: nothing.red },
+  strengthGood: { backgroundColor: nothing.muted },
+  strengthStrong: { backgroundColor: nothing.green },
+  strengthLabel: { color: nothing.muted, fontSize: 11.5, fontWeight: "700", fontFamily: nothing.font },
+  passwordHint: { color: nothing.dim, fontSize: 11, lineHeight: 16, fontFamily: nothing.font },
   inputRow: { flexDirection: "row", alignItems: "center", borderBottomWidth: 1, borderBottomColor: nothing.line },
   inputFocused: { borderBottomColor: nothing.white },
   input: { flex: 1, minHeight: 52, color: nothing.white, fontSize: 16, fontFamily: nothing.font, paddingVertical: 10 },
@@ -485,10 +624,13 @@ const styles = StyleSheet.create({
   switchLinkMuted: { color: nothing.muted, fontWeight: "600", fontSize: nothing.type.link, fontFamily: nothing.font },
   switchLinkStrong: { color: nothing.white, fontWeight: "700", fontSize: nothing.type.link, fontFamily: nothing.font },
   verificationCard: { marginTop: 24, padding: 18, gap: 16 },
+  verificationEmailLabel: { color: nothing.muted, fontSize: 12.5, lineHeight: 18, fontFamily: nothing.font },
+  verificationNote: { color: nothing.dim, fontSize: 11.5, lineHeight: 17, fontFamily: nothing.font },
   addressBox: { borderWidth: 1, borderColor: nothing.line, backgroundColor: nothing.raised, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 12 },
   addressText: { color: nothing.white, fontFamily: nothing.mono, fontSize: 13.5, fontWeight: "700" },
   steps: { gap: 6 },
   step: { color: nothing.muted, fontSize: 13, lineHeight: 19, fontFamily: nothing.font },
+  stepNumber: { color: nothing.white, fontWeight: "800", fontFamily: nothing.font },
   changeEmail: { minHeight: 44, alignItems: "center", justifyContent: "center" },
   changeEmailText: { color: nothing.muted, fontSize: 13, fontWeight: "600", textDecorationLine: "underline", fontFamily: nothing.font },
   confirmBackdrop: { flex: 1, padding: 24, justifyContent: "center", backgroundColor: "rgba(0,0,0,0.78)" },

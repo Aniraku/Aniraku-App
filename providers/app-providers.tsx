@@ -5,6 +5,7 @@ import { AppState, Platform } from "react-native";
 import { AuthProvider } from "@/providers/auth-provider";
 import { NotificationsProvider } from "@/providers/notifications-provider";
 import { ThemeProvider } from "@/providers/theme-provider";
+import { pruneAvatarDiskCache } from "@/components/avatar-image";
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,6 +24,7 @@ export const queryClient = new QueryClient({
 export function AppProviders({ children }: PropsWithChildren) {
   useEffect(() => {
     let mounted = true;
+    void pruneAvatarDiskCache();
 
     // Initial network state check
     void Network.getNetworkStateAsync()

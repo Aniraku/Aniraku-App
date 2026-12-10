@@ -1,7 +1,24 @@
 {
-  "version": 12,
-  "updated": "2026-12-01",
+  "version": 13,
+  "updated": "2026-12-10",
   "announcements": [
+    {
+      "id": "v5-9-4-release",
+      "tag": "Release",
+      "title": "V5.9.4 — community, private avatars, player and push upgrades",
+      "banner": "Discord and Telegram are in the app, Binance Pay is replaced by USDT (BEP20), and you can now upload a private avatar. Player scrubbing, per-episode downloads, episode-exact push links, and a clearer sign-up flow are included.",
+      "body": [
+        "- **Community channels** — Discord and Telegram now live in Settings and Support.\n- **Support** — USDT on BSC (BEP20) replaces the retired Binance Pay QR; Patreon stays.\n- **Private avatar upload** — pick a photo, crop square, compressed to 512px, and visible only to your signed-in account. Public presets still work.\n- **Player gestures** — horizontal drag scrubs with a live time HUD; brightness/volume zones use the real player width; a volume swipe unmutes.\n- **Downloads** — every episode row now has a download action that opens quality, size and audio options.\n- **Push** — new-episode notifications open the exact episode, even from a cold start; sign-out removes only this device’s token.\n- **Sign-up** — confirm password, strength meter, clear unverified-email steps, persistent resend cooldown, and existing-email detection.\n- **Faster metadata** — slimmer AniList queries and bounded caches.\n\nInstall straight over v5.9.3 — same signing key, no uninstall needed.",
+        "Found a bug or a missing anime? Mail sho.islam0311@proton.me — it directly shapes the next release."
+      ],
+      "date": "2026-12-10",
+      "ctaLabel": "View release",
+      "ctaWeb": "https://github.com/Aniraku/Aniraku-App/releases/latest",
+      "email": "sho.islam0311@proton.me",
+      "emailLabel": "Mail me anything — seriously",
+      "pinned": true,
+      "active": true
+    },
     {
       "id": "backend-live-again",
       "tag": "Update",
