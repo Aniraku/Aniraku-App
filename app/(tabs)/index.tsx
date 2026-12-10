@@ -17,6 +17,7 @@ import { SkeletonCard, SkeletonRail, SkeletonHero } from "@/components/skeleton"
 import { NativeHeader, NativeScreen, SearchAction, NotificationAction } from "@/components/screen";
 import { NotificationSheet } from "@/components/notification-sheet";
 import { AppIcon } from "@/components/app-icon";
+import { CommunityAction, CommunityLinks } from "@/components/community-links";
 import { InAppEpisodeAlertMonitor } from "@/hooks/use-in-app-episode-alerts";
 import { useWatchHistory } from "@/hooks/use-watch-history";
 import { groupLatestByAnime } from "@/lib/library-history";
@@ -218,20 +219,21 @@ export default function HomeScreen() {
     retryDelay: 1_500,
   });
   const [refreshing, setRefreshing] = useState(false);
+  const headerActions = <View style={styles.topActions}><CommunityAction /><SearchAction /><NotificationAction onPress={() => setNotifSheetVisible(true)} /></View>;
 
   const onRefresh = async () => {
     setRefreshing(true);
     await Promise.all([home.refetch(), rails.refetch()]);
     setRefreshing(false);
   };
-  if (home.isPending) return <NativeScreen><InAppEpisodeAlertMonitor /><NativeHeader eyebrow="ANIRAKU" title="Home" action={<View style={styles.topActions}><SearchAction /><NotificationAction onPress={() => setNotifSheetVisible(true)} /></View>} /><ScrollView contentContainerStyle={styles.skeletonContainer} showsVerticalScrollIndicator={false}><SkeletonHero /><Text style={styles.skeletonRailLabel}>Trending now</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.skeletonRailRow}>{Array.from({ length: 6 }).map((_, i) => <SkeletonRail key={i} />)}</ScrollView><Text style={styles.skeletonRailLabel}>Popular releases</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.skeletonRailRow}>{Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}</ScrollView></ScrollView><NotificationSheet visible={notifSheetVisible} onClose={() => setNotifSheetVisible(false)} /></NativeScreen>;
+  if (home.isPending) return <NativeScreen><InAppEpisodeAlertMonitor /><NativeHeader eyebrow="ANIRAKU" title="Home" action={headerActions} /><ScrollView contentContainerStyle={styles.skeletonContainer} showsVerticalScrollIndicator={false}><SkeletonHero /><Text style={styles.skeletonRailLabel}>Trending now</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.skeletonRailRow}>{Array.from({ length: 6 }).map((_, i) => <SkeletonRail key={i} />)}</ScrollView><Text style={styles.skeletonRailLabel}>Popular releases</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.skeletonRailRow}>{Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}</ScrollView></ScrollView><NotificationSheet visible={notifSheetVisible} onClose={() => setNotifSheetVisible(false)} /></NativeScreen>;
 
-  if (home.isError || !home.data) return <NativeScreen><InAppEpisodeAlertMonitor /><NativeHeader eyebrow="ANIRAKU" title="Home" action={<View style={styles.topActions}><SearchAction /><NotificationAction onPress={() => setNotifSheetVisible(true)} /></View>} /><ErrorState message={home.error?.message ?? "We could not load anime right now."} onRetry={() => void home.refetch()} /><NotificationSheet visible={notifSheetVisible} onClose={() => setNotifSheetVisible(false)} /></NativeScreen>;
+  if (home.isError || !home.data) return <NativeScreen><InAppEpisodeAlertMonitor /><NativeHeader eyebrow="ANIRAKU" title="Home" action={headerActions} /><ErrorState message={home.error?.message ?? "We could not load anime right now."} onRetry={() => void home.refetch()} /><NotificationSheet visible={notifSheetVisible} onClose={() => setNotifSheetVisible(false)} /></NativeScreen>;
 
   const hero = !home.isPending ? home.data.trending[0] : null;
   const heroSaved = hero ? bookmarks.isBookmarked(hero.id) : false;
   return <NativeScreen><InAppEpisodeAlertMonitor />
-    <NativeHeader eyebrow="ANIRAKU" title="Home" action={<View style={styles.topActions}><SearchAction /><NotificationAction onPress={() => setNotifSheetVisible(true)} /></View>} />
+    <NativeHeader eyebrow="ANIRAKU" title="Home" action={headerActions} />
     <ScrollView contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={nothing.red} />} showsVerticalScrollIndicator={false}>
       {hero ?       <Pressable accessibilityRole="button" accessibilityLabel={`Open ${animeTitle(hero)}`} onPress={() => { hapticLight(); prefetch(hero.id); router.push((`/anime/${hero.id}`) as never); }} style={({ pressed }) => [styles.hero, pressed && styles.pressed]}>
         <View style={styles.heroFallback}><Text style={styles.heroFallbackText}>{animeTitle(hero).charAt(0)}</Text></View>
@@ -271,6 +273,13 @@ export default function HomeScreen() {
         </View>
       </Pressable> : null}
       <ContinueWatchingRail />
+      <View style={styles.communitySection}>
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>Community</Text>
+        </View>
+        <Text style={styles.communityLead}>Release notes, source reports, and watch parties.</Text>
+        <CommunityLinks />
+      </View>
       <TrendingGrid items={home.data.trending.slice(1)} />
       {rails.data?.ongoing?.length ? <AnimeRail title="Ongoing" items={rails.data.ongoing} seeAllParams={{ status: "RELEASING", sort: "POPULARITY_DESC", title: "Ongoing" }} /> : rails.isPending ? <RailPlaceholder title="Ongoing" /> : null}
       {upcomingAnime.length ? <AnimeRail title="Coming soon" items={upcomingAnime} seeAllParams={{ status: "NOT_YET_RELEASED", sort: "START_DATE", season: upcomingSeason.season, year: String(upcomingSeason.year), title: "Coming Soon" }} /> : null}
@@ -312,6 +321,8 @@ const styles = StyleSheet.create({
   section: { gap: 10 },
   sectionHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   sectionTitle: { color: nothing.white, fontSize: 18, fontWeight: "900", letterSpacing: -0.4 },
+  communitySection: { gap: 10 },
+  communityLead: { color: nothing.muted, fontSize: 12.5, lineHeight: 18, marginTop: -4 },
   seeAll: { color: nothing.muted, fontSize: 12.5, fontWeight: "700" },
 
   continueList: { gap: 10, paddingRight: 4 },
