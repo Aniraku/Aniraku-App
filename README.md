@@ -26,7 +26,10 @@
 &nbsp;
 <a href="https://discord.gg/kFajq9R9Ft">Discord</a>
 &nbsp;
+<a href="https://t.me/aniraku_updates">Telegram</a>
+&nbsp;
 <a href="./SUPPORT.md">SUPPORT ANIRAKU</a>
+&nbsp;
 </div>
 <br>
 
@@ -35,20 +38,16 @@
 
 > [!CAUTION]
 >If it has saved you time, a small donation keeps it up. And the library keeps growing — **missing an anime?** Email [`sho.islam0311@proton.me`](mailto:sho.islam0311@proton.me) and it'll get added.
-<a href="https://discord.gg/kFajq9R9Ft">
-  <img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white&labelColor=1e1b4b" alt="Join the Aniraku Discord" />
-</a>
+
 <p align="center">
+  <a href="https://discord.gg/kFajq9R9Ft"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Aniraku Discord" /></a>
+  <a href="https://t.me/aniraku_updates"><img src="https://img.shields.io/badge/Telegram-Join%20updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Join Aniraku on Telegram" /></a>
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 <p align="center">
-  <b>USDT · BNB Smart Chain (BEP20)</b><br>
-  <code>0x4f30f37d12a55245b30e847bad3e2243d87f8377</code><br>
-  <sub>Send USDT on BSC (BEP20) only · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
+  <sub>Patreon · USDT on BSC (BEP20) <code>0x4f30f37d12a55245b30e847bad3e2243d87f8377</code> · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
 </p>
-<p align="center">
-  <a href="https://discord.com/invite/kFajq9R9Ft">Discord</a> · <a href="https://t.me/aniraku_updates">Telegram</a>
-</p>
+
 
 ### How Aniraku Compares
 
