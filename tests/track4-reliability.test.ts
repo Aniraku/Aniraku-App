@@ -10,6 +10,7 @@ import {
   isOfflinePlaybackSource,
   shouldApplyInitialHistoryResume,
   shouldMountReplacementSource,
+  resolveRemountSeekPosition,
 } from "../lib/watch-engine";
 import {
   filterExistingDownloadEntries,
@@ -55,6 +56,33 @@ describe("isResumablePosition", () => {
     expect(isResumablePosition(null)).toBe(false);
     expect(isResumablePosition(undefined)).toBe(false);
     expect(isResumablePosition(NaN)).toBe(false);
+  });
+});
+
+describe("resolveRemountSeekPosition", () => {
+  it("prefers the intentional far-seek target over the pre-seek reported position", () => {
+    expect(resolveRemountSeekPosition({ stableTime: 681, reportedTime: 57, intentionalSeekActive: true })).toBe(681);
+  });
+
+  it("prefers a backward seek target over the ahead reported position", () => {
+    expect(resolveRemountSeekPosition({ stableTime: 25, reportedTime: 57, intentionalSeekActive: true })).toBe(25);
+  });
+
+  it("uses the live reported position when no seek is in flight", () => {
+    expect(resolveRemountSeekPosition({ stableTime: 681, reportedTime: 57, intentionalSeekActive: false })).toBe(57);
+  });
+
+  it("falls back to the stable time when the reported position is at episode start", () => {
+    expect(resolveRemountSeekPosition({ stableTime: 300, reportedTime: 0, intentionalSeekActive: false })).toBe(300);
+  });
+
+  it("returns null at episode start so history resume keeps owning first mount", () => {
+    expect(resolveRemountSeekPosition({ stableTime: 0, reportedTime: 0, intentionalSeekActive: false })).toBeNull();
+    expect(resolveRemountSeekPosition({ stableTime: 0, reportedTime: 1, intentionalSeekActive: true })).toBeNull();
+  });
+
+  it("returns null for non-finite candidates", () => {
+    expect(resolveRemountSeekPosition({ stableTime: NaN, reportedTime: Infinity, intentionalSeekActive: true })).toBeNull();
   });
 });
 

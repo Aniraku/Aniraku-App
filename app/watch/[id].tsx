@@ -41,6 +41,7 @@ import {
   liveRenditionHeight,
   resolveHistoryResume,
   resolveResumeOnSwitch,
+  resolveRemountSeekPosition,
   resolveSkipFetchStatus,
   FUTURE_RELEASE_MESSAGE,
   isConfirmedFutureRelease,
@@ -413,6 +414,11 @@ export default function WatchScreen() {
   const lastProviderSync = useRef(0);
   const skipSegmentsRef = useRef(skipSegments);
   const pendingResume = useRef<number | null>(null);
+  // Seek target stashed when an error remounts the player (pool demotion,
+  // proxy retry, variant refresh, provider failover) — applied once in
+  // onLoad so the remount lands back on the intended position instead of
+  // restarting the episode at 0:00.
+  const remountSeek = useRef<number | null>(null);
   const historyResumeRequestedFor = useRef<string | null>(null);
   const initialHistoryResumeApplied = useRef(false);
   const activeProviderId = useRef<string | null>(null);
@@ -664,12 +670,17 @@ export default function WatchScreen() {
     rebufferSeen.current = false;
     intentionalSeekUntil.current = 0;
     pendingResume.current = null;
+    remountSeek.current = null;
     setResumePosition(null);
   }, []);
 
   const handleProviderBlocked = useCallback((reason: RetryReason = "player") => {
     const current = activeProviders[serverIndex];
     if (!current) return;
+    // Failover remounts the player on a new source — stash the position so
+    // the next onLoad re-seeks instead of restarting at 0:00 (no-op at
+    // episode start, where history resume still owns the seek).
+    stashRemountSeek();
     // Retry honesty: the same provider is re-fetched ONCE with refresh:true;
     // afterwards we move to the next unblocked provider. The same dead URL
     // is never looped without the refresh flag (see shouldRefreshSameProvider).
@@ -1674,9 +1685,23 @@ export default function WatchScreen() {
     if (typeof target === "number" && Number.isFinite(target)) lastStablePlaybackTime.current = target;
   };
 
+  // Every error path that remounts <Video> (pool demotion, proxy retry,
+  // variant refresh, provider failover) must stash the intended position
+  // first — remountSeek is applied once in onLoad. Without this the
+  // remounted player restarted the episode at 0:00 (e.g. a far seek whose
+  // segment failed through the proxy while buffering).
+  const stashRemountSeek = () => {
+    const target = resolveRemountSeekPosition({
+      stableTime: lastStablePlaybackTime.current,
+      reportedTime: currentTimeRef.current,
+      intentionalSeekActive: Date.now() < intentionalSeekUntil.current,
+    });
+    if (target !== null) remountSeek.current = target;
+  };
+
   const seekBy = useCallback((seconds: number) => {
     const next = Math.max(0, Math.min(duration, currentTime + seconds));
-    intentionalSeekUntil.current = Date.now() + 1000;
+    markIntentionalSeek(next);
     videoRef.current?.seek(next);
     setCurrentTime(next);
   }, [currentTime, duration]);
@@ -2550,9 +2575,16 @@ export default function WatchScreen() {
 
   const seekFromBar = (event: { nativeEvent: { locationX: number } }) => {
     if (duration > 0 && progressWidth > 0) {
-      const target = Math.max(0, Math.min(duration, (dragPctRef.current / 100) * duration));
+      // Release point is authoritative (tap-to-seek lands where the finger
+      // lifted); dragPctRef only covers a release event with no usable x.
+      const locationPct = (event.nativeEvent.locationX / progressWidth) * 100;
+      const pct = Number.isFinite(locationPct) ? Math.max(0, Math.min(100, locationPct)) : dragPctRef.current;
+      const target = Math.max(0, Math.min(duration, (pct / 100) * duration));
       markIntentionalSeek(target);
       videoRef.current?.seek(target);
+      // Follow the finger immediately — without this the label froze at the
+      // pre-seek time for the whole buffering spinner.
+      setCurrentTime(target);
     }
     setIsScrubbing(false);
     setDragPreviewPct(null);
@@ -2746,13 +2778,13 @@ export default function WatchScreen() {
         // watch screen 4×/s during playback for a scrubber that shows
         // whole seconds.
         progressUpdateInterval={1000}
-        onLoad={(data: OnLoadData) => { if (__DEV__) console.log(`[watch] first-frame t=${Date.now() - _watchMountTime}ms provider=${activeProvider?.id ?? "?"}`); setDuration(data.duration); sourceFirstFrame.current = true; sourceStarted.current = true; setPlayerStatus("playing"); setIsPlaying(true); setLastPlayerError(null); setShowControls(true); }}
+        onLoad={(data: OnLoadData) => { if (__DEV__) console.log(`[watch] first-frame t=${Date.now() - _watchMountTime}ms provider=${activeProvider?.id ?? "?"}`); setDuration(data.duration); sourceFirstFrame.current = true; sourceStarted.current = true; setPlayerStatus("playing"); setIsPlaying(true); setLastPlayerError(null); setShowControls(true); const remountTarget = remountSeek.current; if (remountTarget !== null) { remountSeek.current = null; pendingResume.current = null; const clamped = Math.max(0, Math.min(data.duration > 0 ? data.duration : remountTarget, remountTarget)); if (clamped > 1) { markIntentionalSeek(clamped); videoRef.current?.seek(clamped); setCurrentTime(clamped); } } }}
         onProgress={handleVideoProgress}
         onBuffer={(data: OnBufferData) => { setBuffering(data.isBuffering); }}
         onVideoTracks={handleVideoTracks}
         onBandwidthUpdate={handleBandwidthUpdate}
         onPictureInPictureStatusChanged={onPipStatusChanged}
-        onError={(event: any) => { const detail = event?.error?.errorString || event?.error?.errorCode || "Unknown player error"; const mountedUrl = source?.url ?? null; if (poolActive) { setPoolActive(false); streamPoolNative.end(); setPoolBlocked((prev) => new Set(prev).add(String(mountedUrl ?? ""))); setPoolMountNonce((v) => v + 1); setSourceRevision((v) => v + 1); return; } if (shouldRefreshMasterOnVariantError({ errorDetail: String(detail), variantUrl: mountedUrl, refreshedAlready: variantTokenRefreshAttempted.current === mountedUrl })) { variantTokenRefreshAttempted.current = mountedUrl; void refreshVariantFromMaster(); return; } setLastPlayerError(String(detail)); setPlayerStatus("error"); if (!useSourceProxy) { setUseSourceProxy(true); setSourceRevision((v) => v + 1); return; } handleProviderBlockedRef.current("player"); }}
+        onError={(event: any) => { const detail = event?.error?.errorString || event?.error?.errorCode || "Unknown player error"; const mountedUrl = source?.url ?? null; if (poolActive) { stashRemountSeek(); setPoolActive(false); streamPoolNative.end(); setPoolBlocked((prev) => new Set(prev).add(String(mountedUrl ?? ""))); setPoolMountNonce((v) => v + 1); setSourceRevision((v) => v + 1); return; } if (shouldRefreshMasterOnVariantError({ errorDetail: String(detail), variantUrl: mountedUrl, refreshedAlready: variantTokenRefreshAttempted.current === mountedUrl })) { variantTokenRefreshAttempted.current = mountedUrl; stashRemountSeek(); void refreshVariantFromMaster(); return; } setLastPlayerError(String(detail)); setPlayerStatus("error"); if (!useSourceProxy) { stashRemountSeek(); setUseSourceProxy(true); setSourceRevision((v) => v + 1); return; } handleProviderBlockedRef.current("player"); }}
         onEnd={() => { const reachedEnd = duration > 30 && currentTime >= Math.max(1, duration - 2); if (!sourceStarted.current || !reachedEnd) return; if (auth.user) { history.save.mutate({ animeId, animeTitle: title, animeImage: image || null, episode, episodeTitle: selectedEpisode?.title || null, episodeThumbnail: selectedEpisode?.thumbnail || null, progress: duration || currentTime, duration: duration || currentTime, totalEpisodes: filteredEpisodes.length || undefined }); if (providerSync.connected.length) providerSync.pushProgress.mutate({ animeId, episode, progress: Math.floor(duration || currentTime), status: "completed" }); } showUpNext(); }}
       /> : (embedSource && !error) ? null : <View style={styles.videoPlaceholder}>
         {loadingServers ? <ProviderDiscoveryLoader attempt={serverAttempt} /> : loadingStream ? <View style={styles.thumbnailLoading}>
@@ -2780,8 +2812,8 @@ export default function WatchScreen() {
         </View>
       ) : null}
 
-      {/* ── Embed frame: the same player silhouette as native inline — scrimmed
-          top bar (back / title / EMBED pill) and scrimmed bottom deck
+      {/* ── Embed frame: the same player silhouette as native inline — top
+          bar (back / title / EMBED pill) and bottom deck
           (provider line / fullscreen). The WebView keeps its own playback
           controls; this frame only makes it read as the same player. Taps
           pass through to the WebView (box-none), buttons stay hittable. */}
@@ -2789,10 +2821,6 @@ export default function WatchScreen() {
         <View style={styles.embedFrame} pointerEvents="box-none">
           {showControls && !playerLocked ? (
             <View style={styles.embedChromeGroup} pointerEvents="box-none">
-              <View pointerEvents="none" style={styles.scrimTopSoft} />
-              <View pointerEvents="none" style={styles.scrimTopMain} />
-              <View pointerEvents="none" style={styles.scrimBottomSoft} />
-              <View pointerEvents="none" style={styles.scrimBottomMain} />
               <View style={styles.embedTopBar} pointerEvents="box-none">
                 <Pressable onPress={() => { if (manualFullscreen) exitFullscreen(); else router.back(); }} accessibilityRole="button" accessibilityLabel="Go back" style={styles.iconButton} hitSlop={10}>
                   <ArrowLeft size={22} color={nothing.white} weight="bold" />
@@ -2859,13 +2887,9 @@ export default function WatchScreen() {
           buttons still win hit-test when chrome is up. */}
       {source && controlsRendered ? (
         <Animated.View style={[styles.controlsBackdrop, manualFullscreen && styles.controlsBackdropFullscreen, { opacity: controlsOpacity }]} pointerEvents={showControls && !playerLocked ? "box-none" : "none"}>
-          {/* Edge scrims — layered bands fake a gradient without adding a
-              native dependency; keeps top/bottom rows readable like the
-              reference player. */}
-          <View pointerEvents="none" style={styles.scrimTopSoft} />
-          <View pointerEvents="none" style={styles.scrimTopMain} />
-          <View pointerEvents="none" style={styles.scrimBottomSoft} />
-          <View pointerEvents="none" style={styles.scrimBottomMain} />
+          {/* No edge scrims: the solid bands left hard black lines across
+              the picture whenever chrome was visible. The uniform backdrop
+              dim above is the only darkening. */}
           {/* TOP BAR */}
           <View style={styles.topBar}>
             <Pressable onPress={() => { if (manualFullscreen) exitFullscreen(); else router.back(); }} accessibilityRole="button" accessibilityLabel="Go back" style={styles.iconButton} hitSlop={10}>
@@ -2892,7 +2916,7 @@ export default function WatchScreen() {
                 below so it never renders twice. */}
             {(resumePosition && (duration <= 0 || resumePosition < duration * 0.9)) ? (
               <View style={styles.contextActions}>
-                <Pressable onPress={() => { pendingResume.current = resumePosition; videoRef.current?.seek(resumePosition); setResumePosition(null); }} accessibilityRole="button" style={styles.resumeBtn}>
+                <Pressable onPress={() => { pendingResume.current = resumePosition; markIntentionalSeek(resumePosition); videoRef.current?.seek(resumePosition); setResumePosition(null); }} accessibilityRole="button" style={styles.resumeBtn}>
                   <Play size={12} color={nothing.white} weight="fill" />
                   <Text style={styles.resumeBtnText}>{`Resume ${formatTime(resumePosition)}`}</Text>
                 </Pressable>
@@ -3352,12 +3376,6 @@ const styles = StyleSheet.create({
   // SurfaceView render black on many devices).
   controlsBackdrop: { ...StyleSheet.absoluteFillObject, zIndex: 3, justifyContent: "space-between", paddingHorizontal: 8, paddingVertical: 6, backgroundColor: "rgba(0,0,0,0.35)" },
   controlsBackdropFullscreen: { paddingHorizontal: 20, paddingVertical: 12 },
-  // Edge scrims stay light on purpose: readability bands only, never a veil
-  // over the picture. They mount solely with the chrome and unmount with it.
-  scrimTopMain: { position: "absolute", top: 0, left: 0, right: 0, height: 56, backgroundColor: "rgba(0,0,0,0.22)" },
-  scrimTopSoft: { position: "absolute", top: 0, left: 0, right: 0, height: 96, backgroundColor: "rgba(0,0,0,0.10)" },
-  scrimBottomMain: { position: "absolute", bottom: 0, left: 0, right: 0, height: 80, backgroundColor: "rgba(0,0,0,0.22)" },
-  scrimBottomSoft: { position: "absolute", bottom: 0, left: 0, right: 0, height: 110, backgroundColor: "rgba(0,0,0,0.10)" },
   topBar: { flexDirection: "row", alignItems: "center", flexWrap: "nowrap", width: "100%" },
   playerTitle: { flex: 1, flexShrink: 1, color: nothing.white, fontSize: 13, fontWeight: "600", marginLeft: 8, marginRight: 6 },
   topRightRow: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },

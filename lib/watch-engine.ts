@@ -313,6 +313,31 @@ export function isResumablePosition(position: number | null | undefined): boolea
 }
 
 /**
+ * Position to re-seek after an error-triggered remount (pool demotion,
+ * proxy retry, variant refresh, provider failover). While an intentional
+ * seek is in flight its target (stableTime, recorded by
+ * markIntentionalSeek) wins — a far seek that errors while buffering must
+ * land on its target after the remount, not restart at 0:00 and not fall
+ * back to the pre-seek position. Outside the seek window the live reported
+ * position wins, falling back to the last stable time. Null when nothing
+ * is worth restoring (episode start), so first-mount history resume keeps
+ * owning that case.
+ */
+export function resolveRemountSeekPosition(input: {
+  stableTime: number;
+  reportedTime: number;
+  intentionalSeekActive: boolean;
+}): number | null {
+  const candidates = input.intentionalSeekActive
+    ? [input.stableTime, input.reportedTime]
+    : [input.reportedTime, input.stableTime];
+  for (const candidate of candidates) {
+    if (Number.isFinite(candidate) && candidate > 1) return candidate;
+  }
+  return null;
+}
+
+/**
  * Stream-cache key. MUST include provider identity + language + episode:
  * reusing a sub stream for a dub request (or Momo's for Niko's) plays the
  * wrong audio or a dead URL. The episode alone is never enough.
