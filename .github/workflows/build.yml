@@ -9,7 +9,7 @@ on:
       tag:
         description: "Release tag to build (must match the version in app.config.ts)"
         required: false
-        default: "v5.9.5"
+        default: "v5.9.6"
 
 env:
   RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -180,30 +180,32 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: Aniraku V5.9.5
+          name: Aniraku V5.9.6
           draft: false
           prerelease: false
           body: |
-            ## V5.9.5 — Discord and Telegram where everyone can see them
+            ## V5.9.6 — touch-seek fixed, black overlay lines gone
 
-            Three builds for full coverage (Android 9+). The universal APK contains all architectures. **Installs directly over v5.9.4 — same signing key, no uninstall needed.**
+            Three builds for full coverage (Android 9+). The universal APK contains all architectures. **Installs directly over v5.9.5 — same signing key, no uninstall needed.**
 
-            - `aniraku-v5.9.5-arm64.apk` — modern (64-bit) devices
-            - `aniraku-v5.9.5-arm32.apk` — older / budget (32-bit) devices
-            - `aniraku-v5.9.5-universal.apk` — every device
+            - `aniraku-v5.9.6-arm64.apk` — modern (64-bit) devices
+            - `aniraku-v5.9.6-arm32.apk` — older / budget (32-bit) devices
+            - `aniraku-v5.9.6-universal.apk` — every device
 
-            ### Community placement
-            - **Home header** — the people icon opens Discord and Telegram from anywhere on Home, signed in or guest.
-            - **Home section** — a quiet two-card Community block under Continue Watching: Discord for chat and support, Telegram for release updates.
-            - **Profile** — guests get an inline Discord · Telegram line; signed-in profiles get a Community row beside Support.
-            - **No new popups or banners** — nothing interrupts watching.
+            ### Fixed
+            - **Touch-seek no longer restarts the episode at 0:00** — scrubbing far ahead (seek bar or swipe) sometimes hit a streaming hiccup while the new position buffered, and playback recovery threw away your place and restarted from the opening. Every recovery path (segment-pool demotion, proxy retry, variant refresh, server failover) now lands back on the position you scrubbed to. The ±10s buttons and Resume pill are covered too.
+            - **Tap-to-seek lands where you tap** — tapping the timeline without dragging used to seek to a stale position; the release point is now authoritative, and the time label follows your finger through buffering instead of freezing.
+            - **Black lines across the video are gone** — the player's stacked top/bottom scrim bands left hard-edged stripes over the picture whenever controls were visible. Removed from the native and embed players; a light uniform dim remains behind controls for readability.
 
-            ### Also included from v5.9.4
+            ### Server
+            - **Verify-email rate limit is now database-backed** — 60 checks/min/IP enforced across all backend instances (was per-instance memory, which reset on scale-out). Fails open, so availability never depends on it. No app action needed.
+
+            ### Also included from v5.9.5 / v5.9.4
+            - Discord and Telegram on Home (header, Community section) and Profile
             - Private avatar uploads (owner-only Supabase bucket, 512px JPEG, 2 MB cap)
             - USDT (BEP20) support replacing Binance Pay
             - Horizontal scrub gestures, per-episode downloads, episode-exact push links
             - Sign-up hardening: confirm password, strength meter, unverified-email checklist, persistent resend cooldown
-            - Unverified-account cleanup (610 purged; daily 24h job)
 
             Found a bug or a missing anime? Mail **sho.islam0311@proton.me** — it directly shapes the next release.
           files: ./artifacts/*.apk

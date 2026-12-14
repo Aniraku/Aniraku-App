@@ -1,7 +1,24 @@
 {
-  "version": 14,
-  "updated": "2026-12-10",
+  "version": 15,
+  "updated": "2026-12-14",
   "announcements": [
+    {
+      "id": "v5-9-6-touch-seek",
+      "tag": "Player fix",
+      "title": "V5.9.6 — touch-seek fixed, black lines gone",
+      "banner": "Scrubbing far ahead no longer throws you back to the start of the episode. V5.9.6 fixes touch-seek recovery, makes tap-to-seek land where you tap, and removes the black lines that cut across the video when controls were showing.",
+      "body": [
+        "- **Touch-seek fixed** — if playback hiccupped while your new position buffered (seek bar or swipe), the episode used to restart at 0:00 and lose your place. Now every recovery path lands back where you scrubbed to.\n- **Tap-to-seek** — tapping the timeline now lands where you tap, and the time label follows your finger instead of freezing while it buffers.\n- **Black overlay lines removed** — the stacked dark bands at the top and bottom of the player left hard stripes over the picture. They're gone; controls keep a light uniform dim so text stays readable.",
+        "Install straight over V5.9.5 — same signing key, no uninstall needed. Your account, library, history, and downloaded files are untouched.\n\nFound a bug or a missing anime? Mail sho.islam0311@proton.me — it directly shapes the next release."
+      ],
+      "date": "2026-12-14",
+      "ctaLabel": "View release",
+      "ctaWeb": "https://github.com/Aniraku/Aniraku-App/releases/latest",
+      "email": "sho.islam0311@proton.me",
+      "emailLabel": "Mail me anything — seriously",
+      "pinned": true,
+      "active": true
+    },
     {
       "id": "v5-9-5-community",
       "tag": "Community",
@@ -16,7 +33,7 @@
       "ctaWeb": "https://discord.com/invite/kFajq9R9Ft",
       "email": "sho.islam0311@proton.me",
       "emailLabel": "Mail me anything — seriously",
-      "pinned": true,
+      "pinned": false,
       "active": true
     },
     {

@@ -1,0 +1,3 @@
+V5.9.6 — touch-seek fixed: scrubbing far ahead no longer restarts the episode at 0:00 when playback recovers, tap-to-seek lands where you tap, and the black overlay lines over the video are gone.
+
+Installs over V5.9.5 — same signing key. Bugs or missing anime? Mail sho.islam0311@proton.me

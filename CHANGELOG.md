@@ -4,6 +4,21 @@
 
 This is the public record of meaningful native Android releases. For the currently installable build, open [GitHub Releases](https://github.com/Aniraku/Aniraku-App/releases/latest).
 
+## v5.9.6 (V5.9.6) — touch-seek fixed, black overlay lines gone
+
+`FIX / PLAYER`
+
+### Fixed
+- **Touch-seek no longer restarts the episode at 0:00**: scrubbing far ahead — seek bar or swipe — sometimes hit a streaming hiccup while the new position buffered. The player's recovery path (segment-pool demotion, proxy retry, variant refresh, server failover) remounted playback without remembering where you scrubbed to, so the episode restarted from the opening. Every recovery path now preserves the intended position and lands back on your target. The ±10s buttons and the Resume pill feed the same protection.
+- **Tap-to-seek lands where you tap**: tapping the timeline without dragging used to seek to a stale drag position (effectively nowhere). The release point is now authoritative, and the time label follows your finger through buffering instead of freezing on the pre-seek time.
+- **Black lines across the video removed**: the player's top/bottom edge scrims were stacked solid translucent bands whose hard edges cut visible stripes across the picture whenever controls were showing. They're gone from both the native and embed players; a single light uniform dim remains behind the controls so white text stays readable on bright scenes.
+
+### Server
+- **Verify-email rate limiting is now database-backed**: the public verify-email endpoint caps at 60 checks/min/IP across *all* function instances via an atomic Supabase counter (the old in-memory map reset whenever the platform scaled to a new instance). The database layer fails open, so availability never depends on it. No app change needed for this one.
+
+### Note
+- Installs directly over v5.9.5 — same signing key, no uninstall needed. No data changes, no new permissions. Includes all v5.9.5 features (Discord/Telegram on Home and Profile) and everything from v5.9.4.
+
 ## v5.9.5 (V5.9.5) — Discord and Telegram where everyone can see them
 
 `COMMUNITY / VISIBILITY`
