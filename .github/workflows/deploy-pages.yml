@@ -6,6 +6,9 @@ on:
     paths:
       - "site/**"
       - ".github/workflows/deploy-pages.yml"
+  workflow_run:
+    workflows: ["Build & Release"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +24,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     name: Publish Aniraku product site
     environment:
       name: github-pages
@@ -29,6 +33,14 @@ jobs:
     steps:
       - name: Check out public source
         uses: actions/checkout@v4
+        with:
+          ref: main
+      # Bake the release list into the artifact so the page works when the
+      # GitHub release API rate-limits (site/app.js reads releases.json first).
+      - name: Generate release data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > site/releases.json
       # Re-running a Pages workflow uploads a second artifact with the same
       # name; deploy-pages then fails with "Multiple artifacts named
       # github-pages". Clear this run's old artifacts before uploading anew.

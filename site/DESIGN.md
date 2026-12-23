@@ -2,49 +2,54 @@
 
 ## Product intent
 
-The Pages site is the public, browser-native counterpart to the Android app. It is not a marketing-template landing page and it is not a mirrored README. It gives visitors one immediate job — understand the app and safely install the current Android build — through the same **near-black canvas, soft-white type, graphite dividers, dot-matrix utility labels, and signal-red state** used by Aniraku.
+The Pages site is the public, browser-native counterpart to the Android app. It follows the sister project's (TrK0) single-page download layout, restyled in the **Aniraku app theme**: `#090909` canvas, `#141414` surface, `#1C1C1C` raised, `#343434` line, `#F6F6F2` soft white, `#A2A2A0` muted, `#FF4D4D` signal red, `#96D37B` availability green, and near-square 6–8px corners. Dark only — the app has no shipped light theme yet.
 
-## Information architecture
+Typography: **NDot** (`site/assets/fonts/ndot-77-latin.woff2`, OFL-1.1) for the ANIRAKU wordmark, headings, figures, buttons and nav; **Space Grotesk** for body copy; **Space Mono** for file names, hashes and technical metadata. The wordmark is live NDot text (no custom dot-matrix SVG mark).
+
+## Information architecture (TrK0-style port)
 
 | Surface | Purpose | Primary action |
 | --- | --- | --- |
-| Release banner + hero | Introduces the current stable release, package name (`aniraku.anime.app`), and Android 9+ compatibility. | Download the current APK or read release notes. |
-| Architecture download grid | Offers one APK per device class: `arm64`, `arm32`, and `universal` (contains all architectures). | Download the matching APK from the named GitHub release. |
-| Install sheet | Explains direct installation and the required legacy-package removal (`aniraku.anine.app` must be uninstalled first). | Open the GitHub release. |
-| Native product rail | Shows nine real captures: Home, Search, Schedule, Library, History, Alerts, Profile, Settings, and Random. | Inspect a selected capture. |
-| Playback / Watch section | Explains the native player surface, source console, and recovery states. | Read the playback notes. |
-| Release archive | Lists past releases with version, date, and per-arch download links. | Download an older build. |
-| Release archive | Latest release expanded with per-APK rows; next 4 releases as compact rows; older releases behind a "show all" toggle; footer links to GitHub releases. | Expand the latest, browse an older entry, reveal the full archive. |
-| Docs grid | Mirrors the repo docs one-to-one: Getting Started, Privacy, Terms, DMCA, Security, Support, Contributing, Changelog — each linking to the same file on `main`. | Open the matching repo doc. |
-| Support section | Voluntary funding via Patreon and USDT on BSC (BEP20). Support never gates features. | Open Patreon or copy the USDT address. |
-| FAQ | Answers installation, migration, downloads, AniSkip, provider sync, notifications, updates, privacy, and support questions. | Open a concise answer. |
-| Trust and docs panel | States FOSS distribution, free-instance latency expectations, privacy boundaries, and project documentation. | Open legal or source documentation. |
+| Header | NDot ANIRAKU wordmark, section nav, Download APK button. | Jump to the download section. |
+| Hero + release console | Current release, package (`aniraku.anime.app`), Android 9+, build picker (`Universal`, `ARM64`, `ARM32`), live console download button, release notes link. | Download the selected APK. |
+| Statement band | Inverted soft-white band: No ads. No tracking. No sign-up wall. | — |
+| Feature mosaic | Six NDot-figured tiles: Player (lead), 4× fallback, 7d schedule, Offline, Sync, Open. | Read the capability. |
+| Showcase | Tabbed real captures (Home, Search, Schedule, Library, Alerts, Settings) with a red disc and phone frame. | Inspect a screen. |
+| Download | Three arch cards (Universal main/recommended, ARM64, ARM32), install steps, "Before you update" migration note. | Download an APK. |
+| Release archive | Latest release expanded with per-APK asset rows; older releases behind a toggle; links to GitHub. | Download a specific asset or open GitHub. |
+| Support | Community links (Discord, Telegram, TrK0, GitHub Issues), Patreon card, USDT BSC (BEP20) card with copy button. | Open a support route or copy the address. |
+| Docs | Ten repo-mirrored doc links (Overview, Getting started, Privacy, Terms, DMCA, Security, Support, Contributing, Changelog, License). | Open the matching repo doc. |
+| FAQ | Sixteen collapsible answers covering install, builds, privacy, legality, offline downloads, AniSkip, MAL/AniList, notifications, TV, updates, account deletion, NSFW. | Open a concise answer. |
+| Footer | Inverted light footer with giant NDot ANIRAKU wordmark, Product/Community/Docs/Source columns, disclaimer, back to top. | Navigate or return to top. |
 
-## Visual and interaction rules
+## Release data
 
-The primary desktop composition is an asymmetric command-console layout: an anchored top bar, compact release banner, wide editorial hero, narrow right-side status column, then full-width product rails. On mobile it becomes a one-handed vertical route with the download action at the top and sticky bottom navigation for the main sections.
+`site/app.js` resolves release data in three layers:
 
-The palette is fixed to `#090909` black, `#141414` surface, `#1C1C1C` raised, `#343434` graphite line, `#F6F6F2` soft white, `#A2A2A0` muted, `#666664` dim, `#FF4D4D` signal red, and `#96D37B` availability green. Typography pairs `Space Mono` for labels, metadata, controls, and version details with `Space Grotesk` for reading and display weights. CSS interactions stay within `opacity` and `transform`, complete in 120–240 ms, and disable non-essential motion for reduced-motion users.
+1. `./releases.json` — generated by `.github/workflows/deploy-pages.yml` from the GitHub API at deploy time (also re-run after every successful `Build & Release` workflow).
+2. `https://api.github.com/repos/Aniraku/Aniraku-App/releases?per_page=100`.
+3. `FALLBACK_RELEASE` baked in `app.js` (`v5.9.6`, with the three real asset sizes/URLs).
+
+The build picker auto-selects a build on Android (x86 → Universal, armv7 → ARM32, otherwise ARM64; desktop/unknown → Universal). Download cards and the release archive render the newest release that actually has APK assets, warning when a newer tag has no assets yet.
 
 ## Content integrity
 
-- The site uses only committed real app captures from `site/assets/` and local source-controlled visual assets. No generated imagery, no mislabeled states. The gallery covers Home, Search, Schedule, Library, History, Alerts, Profile, Settings, and Random; the `avatar.jpg` capture (Profile with the avatar picker expanded) is reserved and must carry an avatar-specific caption if used.
-- Release actions always target the named GitHub release (`https://github.com/Aniraku/Aniraku-App/releases/download/vX.Y.Z/aniraku-vX.Y.Z-<arch>.apk`). The `universal` APK contains all architectures.
-- The package-migration warning (uninstall legacy `aniraku.anine.app`) and Android 9+ compatibility stay visible before the visitor scrolls.
-- Support copy names only live routes: Patreon and USDT on BSC (BEP20). Removed routes (e.g. Binance Pay) must not reappear in copy or QR assets served by the page.
-- The docs grid must mirror the repo: same eight documents, same files on `main`. Never point it at a separate wiki or subdomain that can rot.
-- The archive shows the latest release expanded, 4 recent releases compact, and collapses the rest behind the toggle. Compact rows link to the GitHub release page (notes + all APKs), never to a single presumed APK.
-- The banner describes only implemented behavior. Anything the app cannot do yet must not appear on the site.
+- The showcase uses only committed real app captures from `site/assets/` (see `SCREENSHOT_QA.md`). No mockups, no generated imagery, no relabeled states.
+- Release actions target the named GitHub release (`https://github.com/Aniraku/Aniraku-App/releases/download/vX.Y.Z/aniraku-vX.Y.Z-<arch>.apk`). `universal` contains ARM64, ARM32 and x86_64.
+- The package-migration warning (uninstall legacy `aniraku.anine.app`) and Android 9+ requirement stay in the download section.
+- Support copy names only live routes: Patreon and USDT on BSC (BEP20). Removed routes (e.g. Binance Pay) must not reappear.
+- The docs grid mirrors the repo on `main`; never point it at a separate wiki or subdomain that can rot.
+- `site/announcements.json` is still the single source of truth for the in-app announcement banner; the website itself no longer renders a news section.
 
 ## Release checklist
 
 When cutting a new app release, update the site in the same pass:
 
-1. Hero + nav version strings match the new tag.
-2. All three APK routes (`arm64`, `arm32`, `universal`) resolve against the new release.
-3. The release archive gains the new version entry; `README.md` and `CHANGELOG.md` are updated to match.
+1. Baked version strings in `index.html` (nav/hero/console/download/release fallback) and `FALLBACK_RELEASE` in `app.js` match the new tag.
+2. The three APK routes (`arm64`, `arm32`, `universal`) resolve against the new release.
+3. Run `node site/test-support.mjs`; the deployed workflow regenerates `site/releases.json`.
 4. Captions still describe what the captures actually show (see `SCREENSHOT_QA.md`).
 
 ## Public deployment QA
 
-The public URL `https://aniraku.github.io/Aniraku-App/` serves the static `site/` artifact via GitHub Pages. After each site change, verify on desktop and at the `720px` mobile breakpoint: hero version matches the latest tag, all three APK links download, the product rail renders real captures, support links resolve, and every FAQ entry opens and closes independently.
+The public URL `https://aniraku.github.io/Aniraku-App/` serves the static `site/` artifact via GitHub Pages. After each site change, verify on desktop and at the `720px` mobile breakpoint: hero version matches the latest tag, the build picker changes the console filename/URL, all three APK links download, showcase tabs swap captures, support copy works, and every FAQ entry opens and closes independently.

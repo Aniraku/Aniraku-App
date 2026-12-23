@@ -1,413 +1,553 @@
-// ═══ ANIRAKU V5.8 — Landing Page JS ═══
+(() => {
+  "use strict";
 
-const REPO = "Aniraku/Aniraku-App";
-const api = "https://api.github.com/repos";
-const FALLBACK_TAG = "v5.9.3";
-// Archive: latest release expanded + this many compact rows visible;
-// anything older hides behind the "show all" toggle.
-const ARCHIVE_VISIBLE = 4;
+  const REPO = "Aniraku/Aniraku-App";
+  const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=100`;
+  const RELEASES_PAGE = `https://github.com/${REPO}/releases`;
+  const LATEST_PAGE = `https://github.com/${REPO}/releases/latest`;
 
-// Support-prompt cadence: auto-show 30 min after first visit,
-// "ask again" snoozes for 7 days.
-const SUPPORT_PROMPT_ACTIVE_MS = 30 * 60 * 1000;
-const SUPPORT_PROMPT_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
-const SUPPORT_PROMPT_SEEN_KEY = "aniraku.support-prompt.seen-at";
-const SUPPORT_PROMPT_SNOOZE_KEY = "aniraku.support-prompt.snooze-until";
-
-// ─── Reveal on scroll ───
-function initReveal() {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (e.isIntersecting) {
-        e.target.classList.add("visible");
-        observer.unobserve(e.target);
-      }
-    });
-  }, { threshold: 0.1, rootMargin: "0px 0px -40px 0px" });
-
-  document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
-}
-
-// ─── Version + arch-aware downloads ───
-function assetUrlFor(releases, match) {
-  for (const r of releases) {
-    const asset = r.assets?.find((a) => match.test(a.name));
-    if (asset) return { url: asset.browser_download_url, tag: r.tag_name };
-  }
-  return null;
-}
-
-function setArchHref(id, found, fallback) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  if (found) el.href = found.url;
-  else el.href = fallback;
-}
-
-async function loadReleases() {
-  const list = document.getElementById("release-list");
-  const applyVersion = (tag) => {
-    const short = tag.replace(/^v/, "V");
-    for (const id of ["hero-version", "install-latest"]) {
-      const el = document.getElementById(id);
-      if (el) el.textContent = tag;
-    }
-    const nav = document.getElementById("nav-version");
-    if (nav) nav.textContent = short;
-    const heroTag = document.getElementById("hero-tag");
-    if (heroTag) heroTag.textContent = short;
-    const uniVer = document.getElementById("arch-universal-ver");
-    if (uniVer) uniVer.textContent = short;
+  const ABI_INFO = {
+    universal: { slug: "universal", label: "Universal" },
+    arm64: { slug: "arm64", label: "ARM64" },
+    arm32: { slug: "arm32", label: "ARM32" },
   };
 
-  applyVersion(FALLBACK_TAG);
-  setArchHref("arch-universal", null, `https://github.com/${REPO}/releases/download/${FALLBACK_TAG}/aniraku-${FALLBACK_TAG}-universal.apk`);
-  setArchHref("arch-arm64", null, `https://github.com/${REPO}/releases/download/${FALLBACK_TAG}/aniraku-${FALLBACK_TAG}-arm64.apk`);
-  setArchHref("arch-arm32", null, `https://github.com/${REPO}/releases/download/${FALLBACK_TAG}/aniraku-${FALLBACK_TAG}-arm32.apk`);
-  const heroDl = document.getElementById("hero-download");
-  if (heroDl) heroDl.href = `https://github.com/${REPO}/releases/download/${FALLBACK_TAG}/aniraku-${FALLBACK_TAG}-universal.apk`;
+  // Baked fallback so downloads work when live release data is unavailable (for example API rate limits).
+  const FALLBACK_RELEASE = {
+    tag_name: "v5.9.6",
+    name: "Aniraku V5.9.6",
+    html_url: "https://github.com/Aniraku/Aniraku-App/releases/tag/v5.9.6",
+    published_at: "2026-12-14T12:29:01Z",
+    prerelease: false,
+    draft: false,
+    body: "touch-seek fixed: scrubbing far ahead no longer restarts the episode at 0:00 when playback recovers from a hiccup, tap-to-seek lands where you tap, and the black overlay lines over the video are gone.",
+    assets: [
+      {
+        name: "aniraku-v5.9.6-arm32.apk",
+        size: 34558630,
+        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-arm32.apk",
+      },
+      {
+        name: "aniraku-v5.9.6-arm64.apk",
+        size: 38772480,
+        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-arm64.apk",
+      },
+      {
+        name: "aniraku-v5.9.6-universal.apk",
+        size: 63950579,
+        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-universal.apk",
+      },
+    ],
+  };
 
-  if (!list) return;
-  try {
-    const res = await fetch(`${api}/${REPO}/releases?per_page=20`);
-    if (!res.ok) throw new Error(`${res.status}`);
-    const releases = await res.json();
-    if (!releases.length) {
-      list.innerHTML = '<div class="release-loading">No releases yet</div>';
-      return;
-    }
+  /* Showcase tabs -------------------------------------------------------- */
 
-    const latest = releases[0];
-    applyVersion(latest.tag_name);
+  const initShowcase = () => {
+    const tabs = [...document.querySelectorAll(".showcase-tab")];
+    if (!tabs.length) return;
+    const image = document.getElementById("showcase-image");
+    const panel = document.getElementById("showcase-panel");
+    const fact = document.getElementById("showcase-fact");
 
-    const uni = assetUrlFor(releases, /universal\.apk$/i);
-    const arm64 = assetUrlFor(releases, /arm64\.apk$/i);
-    const arm32 = assetUrlFor(releases, /arm32\.apk$/i);
-    const best = uni || arm64 || arm32;
-    if (uni) setArchHref("arch-universal", uni, "");
-    if (arm64) setArchHref("arch-arm64", arm64, "");
-    if (arm32) setArchHref("arch-arm32", arm32, "");
-    if (best && heroDl) heroDl.href = best.url;
-
-    const fmtDate = (iso) => new Date(iso).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-    const apkStats = (r) => {
-      const apks = (r.assets || []).filter((a) => a.name.endsWith(".apk"));
-      return {
-        apks,
-        totalDl: apks.reduce((n, a) => n + (a.download_count || 0), 0),
-        totalSize: apks.reduce((n, a) => n + (a.size || 0), 0),
-      };
-    };
-    const describe = (r) => r.body
-      ? r.body.split("\n").find((l) => l.trim() && !l.startsWith("#"))?.trim() || r.name
-      : r.name;
-
-    // ── Latest release: expanded card, one row per APK ──
-    const { apks: latestApks, totalDl: latestDl } = apkStats(latest);
-    const latestRows = latestApks
-      .map((a) => `
-      <a href="${a.browser_download_url}" class="asset-row" rel="noopener">
-        <span class="asset-tag">${archTag(a.name)}</span>
-        <span class="asset-name">${esc(a.name)}</span>
-        <span class="asset-meta">${fmtSize(a.size)}${a.download_count ? ` · ${fmtCount(a.download_count)}` : ""}</span>
-        <span class="asset-dl">↓</span>
-      </a>`)
-      .join("");
-    const latestHtml = `
-      <div class="release-latest">
-        <a href="${latest.html_url}" class="release-entry" target="_blank" rel="noopener">
-          <span class="release-badge">LATEST</span>
-          <div class="release-info">
-            <h3>${esc(latest.name || latest.tag_name)}</h3>
-            <p>${esc(describe(latest))}</p>
-          </div>
-          <div class="release-meta">
-            <span class="release-date">${fmtDate(latest.published_at)}${latestDl ? ` · ${fmtCount(latestDl)}` : ""}</span>
-            <span class="release-link">Get the APKs ↓</span>
-          </div>
-        </a>
-        ${latestRows ? `<div class="asset-rows">${latestRows}</div>` : ""}
-      </div>`;
-
-    // ── Older releases: compact rows to the release page ──
-    const compactEntry = (r) => {
-      const { apks, totalDl, totalSize } = apkStats(r);
-      const meta = [fmtDate(r.published_at)];
-      if (apks.length > 1) meta.push(`${apks.length} APKs`);
-      if (totalSize) meta.push(fmtSize(totalSize));
-      if (totalDl) meta.push(fmtCount(totalDl));
-      return `
-      <a href="${r.html_url}" class="release-entry" target="_blank" rel="noopener">
-        <span class="release-badge release-badge-old">${esc(r.tag_name)}</span>
-        <div class="release-info">
-          <h3>${esc(r.name || r.tag_name)}</h3>
-          <p>${esc(describe(r))}</p>
-        </div>
-        <div class="release-meta">
-          <span class="release-date">${meta.join(" · ")}</span>
-          <span class="release-link">${apks.length ? "Release Notes →" : "View Release →"}</span>
-        </div>
-      </a>`;
-    };
-
-    const older = releases.slice(1);
-    const visible = older.slice(0, ARCHIVE_VISIBLE);
-    const hidden = older.slice(ARCHIVE_VISIBLE);
-    list.innerHTML =
-      latestHtml +
-      visible.map(compactEntry).join("") +
-      (hidden.length
-        ? `<div class="archive-older">${hidden.map(compactEntry).join("")}</div>
-           <button class="archive-toggle" type="button" data-archive-toggle><span>SHOW ALL ${older.length} RELEASES +</span></button>`
-        : "") +
-      `<a href="https://github.com/${REPO}/releases" class="release-foot" target="_blank" rel="noopener"><span>EVERYTHING ON GITHUB</span><span>→</span></a>`;
-
-    const toggle = list.querySelector("[data-archive-toggle]");
-    if (toggle) {
-      toggle.addEventListener("click", () => {
-        const box = list.querySelector(".archive-older");
-        const open = box.classList.toggle("open");
-        toggle.querySelector("span").textContent = open
-          ? "SHOW FEWER −"
-          : `SHOW ALL ${older.length} RELEASES +`;
+    const select = (tab, focus) => {
+      tabs.forEach((item) => {
+        const active = item === tab;
+        item.setAttribute("aria-selected", String(active));
+        item.tabIndex = active ? 0 : -1;
       });
-    }
-  } catch (e) {
-    list.innerHTML = `<div class="release-loading">Failed to load releases — <a href="https://github.com/${REPO}/releases" target="_blank" style="color:var(--red)">view on GitHub</a></div>`;
-    console.error("Release load error:", e);
-  }
-}
+      if (image) {
+        if (tab.dataset.src) image.src = tab.dataset.src;
+        if (tab.dataset.alt) image.alt = tab.dataset.alt;
+        if (panel) panel.setAttribute("aria-labelledby", tab.id);
+      }
+      if (fact) fact.textContent = tab.dataset.fact || "";
+      if (focus) tab.focus();
+    };
 
-function fmtSize(bytes) {
-  if (!bytes && bytes !== 0) return "";
-  const mb = bytes / 1048576;
-  return mb >= 10 ? `${Math.round(mb)} MB` : `${mb.toFixed(1)} MB`;
-}
-
-function fmtCount(n) {
-  if (n === undefined || n === null) return "";
-  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k downloads`;
-  return `${n} download${n === 1 ? "" : "s"}`;
-}
-
-function archTag(name) {
-  const n = name.toLowerCase();
-  if (n.includes("universal")) return "UNIVERSAL";
-  if (n.includes("arm64")) return "ARM64";
-  if (n.includes("arm32") || n.includes("armeabi")) return "ARM32";
-  return "APK";
-}
-
-function esc(s) {
-  const d = document.createElement("div");
-  d.textContent = s;
-  return d.innerHTML;
-}
-
-// ─── Support modal + timed prompt ───
-function initSupport() {
-  const modal = document.getElementById("support-prompt");
-  if (!modal) return;
-  const closeBtn = modal.querySelector(".modal-close");
-  const laterBtn = modal.querySelector("[data-support-prompt-dismiss], .modal-later");
-  const showModal = () => modal.classList.add("show");
-  const hideModal = () => modal.classList.remove("show");
-  const snooze = () => {
-    try {
-      localStorage.setItem(SUPPORT_PROMPT_SNOOZE_KEY, String(Date.now() + SUPPORT_PROMPT_DISMISS_MS));
-    } catch { /* private mode */ }
-    hideModal();
+    tabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => select(tab, false));
+      tab.addEventListener("keydown", (event) => {
+        let next = null;
+        if (event.key === "ArrowDown" || event.key === "ArrowRight") next = tabs[(index + 1) % tabs.length];
+        else if (event.key === "ArrowUp" || event.key === "ArrowLeft") next = tabs[(index - 1 + tabs.length) % tabs.length];
+        else if (event.key === "Home") next = tabs[0];
+        else if (event.key === "End") next = tabs[tabs.length - 1];
+        if (!next) return;
+        event.preventDefault();
+        select(next, true);
+      });
+    });
   };
 
-  // Timed first-run prompt: 30 min after first visit, unless snoozed.
-  try {
-    const seen = localStorage.getItem(SUPPORT_PROMPT_SEEN_KEY);
-    const snoozedUntil = Number(localStorage.getItem(SUPPORT_PROMPT_SNOOZE_KEY) || 0);
-    if (!seen) localStorage.setItem(SUPPORT_PROMPT_SEEN_KEY, String(Date.now()));
-    const firstSeen = Number(seen || Date.now());
-    const wait = Math.max(0, firstSeen + SUPPORT_PROMPT_ACTIVE_MS - Date.now());
-    if (Date.now() >= snoozedUntil) {
-      setTimeout(() => {
-        if (Date.now() < Number(localStorage.getItem(SUPPORT_PROMPT_SNOOZE_KEY) || 0)) return;
-        showModal();
-      }, wait);
+  /* Copy button ---------------------------------------------------------- */
+
+  const initCopy = () => {
+    document.querySelectorAll("[data-copy]").forEach((button) => {
+      const status = button.parentElement ? button.parentElement.querySelector(".copy-status") : null;
+      let timer = 0;
+      button.addEventListener("click", async () => {
+        const target = document.getElementById(button.dataset.copy);
+        if (!target) return;
+        const text = target.textContent.trim();
+        let copied = false;
+
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          }
+        } catch {
+          copied = false;
+        }
+
+        if (!copied) {
+          const scratch = document.createElement("textarea");
+          scratch.value = text;
+          scratch.setAttribute("readonly", "");
+          scratch.style.position = "fixed";
+          scratch.style.opacity = "0";
+          document.body.appendChild(scratch);
+          scratch.select();
+          try {
+            copied = document.execCommand("copy");
+          } catch {
+            copied = false;
+          }
+          scratch.remove();
+        }
+
+        if (!copied) {
+          try {
+            const range = document.createRange();
+            range.selectNodeContents(target);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+          } catch {
+            /* Selecting is best-effort on old browsers. */
+          }
+        }
+
+        button.textContent = copied ? "Copied" : "Copy failed";
+        button.toggleAttribute("data-copied", copied);
+        button.toggleAttribute("data-failed", !copied);
+        if (status) status.textContent = copied ? "Address copied" : "Select the address to copy";
+
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          button.textContent = "Copy address";
+          button.removeAttribute("data-copied");
+          button.removeAttribute("data-failed");
+          if (status) status.textContent = "";
+        }, 2200);
+      });
+    });
+  };
+
+  /* Release data --------------------------------------------------------- */
+
+  const formatTag = (tag) => (tag.startsWith("v") ? tag : `v${tag}`);
+  const safeHref = (url, fallback) => {
+    try {
+      const parsed = new URL(url, window.location.href);
+      return parsed.protocol === "https:" && parsed.hostname === "github.com" ? parsed.href : fallback;
+    } catch {
+      return fallback;
     }
-  } catch { /* private mode */ }
+  };
+  const formatDate = (iso) => {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(date);
+  };
+  const formatBytes = (bytes) => {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "";
+    return `${(bytes / 1048576).toFixed(1)} MB`;
+  };
+  const excerpt = (body) => {
+    if (!body) return "";
+    const lines = [];
+    for (const raw of String(body).split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) {
+        if (lines.length) break;
+        continue;
+      }
+      if (/^#{1,6}\s/.test(line)) {
+        if (lines.length) break;
+        continue;
+      }
+      if (/^```/.test(line)) continue;
+      lines.push(line);
+    }
+    const text = lines
+      .join(" ")
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+      .replace(/[*_`~]+/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (text.length <= 170) return text;
+    const cut = text.slice(0, 170);
+    const stop = Math.max(cut.lastIndexOf(". "), cut.lastIndexOf("! "), cut.lastIndexOf("? "));
+    return stop > 80 ? cut.slice(0, stop + 1) : `${cut.slice(0, 167).trimEnd()}…`;
+  };
 
-  if (closeBtn) closeBtn.addEventListener("click", hideModal);
-  if (laterBtn) laterBtn.addEventListener("click", snooze);
-  modal.addEventListener("click", (e) => {
-    if (e.target === modal) hideModal();
-  });
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") hideModal();
-  });
-}
+  const assetsByAbi = (release) => {
+    const map = new Map();
+    if (!release || !Array.isArray(release.assets)) return map;
+    for (const asset of release.assets) {
+      const name = String(asset.name || "").toLowerCase();
+      if (!name.endsWith(".apk")) continue;
+      for (const [abi, info] of Object.entries(ABI_INFO)) {
+        if (name.endsWith(`-${info.slug}.apk`)) {
+          map.set(abi, asset);
+          break;
+        }
+      }
+    }
+    return map;
+  };
 
-// ─── Copy buttons (incl. support address) ───
-function initCopy() {
-  document.querySelectorAll(".copy-btn, [data-copy-support]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const text = btn.dataset.copy || btn.getAttribute("data-copy-support");
-      if (!text) return;
-      navigator.clipboard.writeText(text).then(() => {
-        // The status line lives beside the address row, not inside it.
-        const msg = btn.closest(".support-box, .modal-sheet")?.querySelector(".copy-msg")
-          ?? btn.parentElement.querySelector(".copy-msg");
-        if (msg) {
-          msg.textContent = "Copied";
-          setTimeout(() => (msg.textContent = ""), 2000);
+  const abiLabelForAsset = (name) => {
+    const lower = String(name || "").toLowerCase();
+    for (const info of Object.values(ABI_INFO)) {
+      if (lower.endsWith(`-${info.slug}.apk`)) return info.label;
+    }
+    return "APK";
+  };
+
+  const detectAbi = () => {
+    const ua = navigator.userAgent || "";
+    if (!/Android/i.test(ua)) return "universal";
+    if (/\b(x86_64|x86|i686)\b/i.test(ua)) return "universal";
+    if (/\b(armv7|armeabi)\b/i.test(ua) && !/arm64|aarch64/i.test(ua)) return "arm32";
+    return "arm64";
+  };
+
+  const initReleases = () => {
+    const statusEl = document.getElementById("release-status");
+    const consoleDownload = document.getElementById("console-download");
+    const consoleLabel = document.getElementById("console-download-label");
+    const consoleFile = document.getElementById("console-file");
+    const consoleNotes = document.getElementById("console-notes");
+    const releaseList = document.getElementById("release-list");
+    const downloadStatus = document.getElementById("download-status");
+    const downloadCards = [...document.querySelectorAll("[data-download-abi]")];
+    const radios = [...document.querySelectorAll('input[name="abi"]')];
+
+    const state = {
+      selectedAbi: "universal",
+      latest: null,
+      downloadRelease: null,
+      assets: new Map(),
+      releases: [],
+    };
+
+    const detected = detectAbi();
+    if (detected) {
+      state.selectedAbi = detected;
+      const radio = radios.find((item) => item.value === detected);
+      if (radio) radio.checked = true;
+    }
+
+    const updateConsoleDownload = () => {
+      const asset = state.assets.get(state.selectedAbi);
+      const label = ABI_INFO[state.selectedAbi].label;
+      if (asset) {
+        const href = safeHref(asset.browser_download_url, RELEASES_PAGE);
+        if (consoleDownload) consoleDownload.href = href;
+        if (consoleLabel) consoleLabel.textContent = `Download ${label} APK`;
+        if (consoleFile) consoleFile.textContent = `${asset.name} · ${formatBytes(asset.size)}`.trim();
+        return;
+      }
+      const target = state.latest || state.downloadRelease;
+      if (consoleDownload) consoleDownload.href = target ? safeHref(target.html_url, RELEASES_PAGE) : LATEST_PAGE;
+      if (consoleLabel) consoleLabel.textContent = target ? `Open ${formatTag(target.tag_name)} release` : "Open latest release";
+      if (consoleFile) consoleFile.textContent = target ? "No APK asset for this build in the selected release." : "APK links load from GitHub Releases.";
+    };
+
+    const updateDownloadCards = () => {
+      downloadCards.forEach((card) => {
+        const abi = card.dataset.downloadAbi;
+        const asset = state.assets.get(abi);
+        const nameEl = card.querySelector("[data-asset-name]");
+        const actionEl = card.querySelector(".download-action");
+        if (asset) {
+          card.href = safeHref(asset.browser_download_url, RELEASES_PAGE);
+          if (nameEl) nameEl.textContent = `${asset.name}${asset.size ? ` · ${formatBytes(asset.size)}` : ""}`;
+          if (actionEl) actionEl.textContent = "Download APK ↓";
+        } else {
+          const target = state.latest || state.downloadRelease;
+          card.href = target ? safeHref(target.html_url, RELEASES_PAGE) : LATEST_PAGE;
+          if (nameEl) nameEl.textContent = "No APK asset in this release";
+          if (actionEl) actionEl.textContent = "View release ↗";
         }
       });
-    });
-  });
-}
+    };
 
-// ─── Announcements (top banner + news archive) ───
-// Single source of truth: announcements.json — edit it and push to go live,
-// no rebuild. The in-app banner reads this same file from raw GitHub.
-const ANNOUNCEMENTS_URL = "announcements.json";
-// Dismissal is scoped to the browser session (sessionStorage): the banner shows
-// every time the site is opened, and a close hides it only until the session ends.
-const ANNOUNCE_BANNER_KEY = "aniraku.announcement.session-dismissed-id";
+    const updateVersionText = () => {
+      if (!state.latest) return;
+      const tag = formatTag(state.latest.tag_name);
+      document.querySelectorAll("[data-release-version]").forEach((el) => {
+        el.textContent = tag;
+      });
+    };
 
-function annDate(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso || "");
-  return d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
+    const renderReleaseUI = () => {
+      const latest = state.latest;
+      const downloadRelease = state.downloadRelease;
+      const latestHasAssets = assetsByAbi(latest).size > 0;
+      const latestTag = formatTag(latest.tag_name);
+      const date = formatDate(latest.published_at);
 
-function escAttr(s) {
-  return esc(s).replace(/"/g, "&quot;");
-}
+      updateVersionText();
+      updateConsoleDownload();
+      updateDownloadCards();
 
-function activeAnnouncements(data) {
-  const list = Array.isArray(data && data.announcements) ? data.announcements : [];
-  return list.filter((a) => a && typeof a === "object" && a.active !== false);
-}
+      if (consoleNotes) consoleNotes.href = safeHref(latest.html_url, RELEASES_PAGE);
 
-// Pinned first, then newest by date.
-function sortAnnouncements(list) {
-  return [...list].sort((a, b) => {
-    const pin = Number(!!b.pinned) - Number(!!a.pinned);
-    if (pin) return pin;
-    return String(b.date || "").localeCompare(String(a.date || ""));
-  });
-}
-
-function bannerAnnouncement(list) {
-  return list.find((a) => a.pinned) || null;
-}
-
-function renderBanner(a) {
-  const bar = document.getElementById("announcement-banner");
-  if (!bar || !a) return;
-  let dismissed = "";
-  try { dismissed = sessionStorage.getItem(ANNOUNCE_BANNER_KEY) || ""; } catch { /* private mode */ }
-  if (dismissed === String(a.id)) return; // hidden for the rest of this session only
-
-  bar.innerHTML = `
-    <span class="announce-tag">${esc(a.tag || "NEWS")}</span>
-    <p class="announce-text"><b>${esc(a.title || "")}</b> ${esc(a.banner || a.body?.[0] || "")}</p>
-    <a class="announce-cta" href="${escAttr(a.ctaWeb || "#support")}">${esc(a.ctaLabel || "Read more")} →</a>
-    <button class="announce-close" type="button" aria-label="Dismiss announcement">×</button>`;
-  bar.hidden = false;
-  const close = bar.querySelector(".announce-close");
-  if (close) {
-    close.addEventListener("click", () => {
-      try { sessionStorage.setItem(ANNOUNCE_BANNER_KEY, String(a.id)); } catch { /* private mode */ }
-      bar.hidden = true;
-    });
-  }
-}
-
-function renderNews(list) {
-  const box = document.getElementById("news-list");
-  if (!box) return;
-  if (!list.length) {
-    box.innerHTML = '<div class="release-loading">No news yet</div>';
-    return;
-  }
-  box.innerHTML = list.map((a) => {
-    const paras = (Array.isArray(a.body) ? a.body : [])
-      .map((p) => `<p>${esc(p)}</p>`).join("");
-    const cta = a.ctaWeb
-      ? `<a class="btn btn-primary news-cta" href="${escAttr(a.ctaWeb)}">${esc(a.ctaLabel || "Read more")} →</a>`
-      : "";
-    const mail = a.email
-      ? `<a class="news-mail" href="mailto:${escAttr(a.email)}">${esc(a.emailLabel || "Email us")} →</a>`
-      : "";
-    return `
-    <article class="news-item${a.pinned ? " news-pinned" : ""}">
-      <div class="news-item-top">
-        <span class="news-tag">${esc(a.tag || "NEWS")}</span>
-        <time class="news-date" datetime="${escAttr(a.date || "")}">${esc(annDate(a.date))}</time>
-      </div>
-      <h3 class="news-title">${esc(a.title || "")}</h3>
-      ${paras}
-      <div class="news-actions">${cta}${mail}</div>
-    </article>`;
-  }).join("");
-}
-
-async function loadAnnouncements() {
-  try {
-    const res = await fetch(ANNOUNCEMENTS_URL, { cache: "no-cache" });
-    if (!res.ok) throw new Error(`${res.status}`);
-    const data = await res.json();
-    const list = sortAnnouncements(activeAnnouncements(data));
-    renderNews(list);
-    renderBanner(bannerAnnouncement(list));
-  } catch (e) {
-    const box = document.getElementById("news-list");
-    if (box) box.innerHTML = '<div class="release-loading">News unavailable</div>';
-    console.error("Announcement load error:", e);
-  }
-}
-
-function initAnnouncements() {
-  loadAnnouncements();
-}
-
-// ─── Smooth nav scroll ───
-function initNav() {
-  document.querySelectorAll('.nav a[href^="#"], .dock a[href^="#"]').forEach((a) => {
-    a.addEventListener("click", (e) => {
-      const id = a.getAttribute("href");
-      if (!id || id === "#") return;
-      const target = document.querySelector(id);
-      if (target) {
-        e.preventDefault();
-        target.scrollIntoView({ behavior: "smooth" });
+      if (statusEl) {
+        if (latestHasAssets) {
+          statusEl.textContent = date ? `Latest build · Published ${date}` : "Latest build";
+        } else if (downloadRelease && downloadRelease !== latest) {
+          statusEl.textContent = `${latestTag} has no APK assets yet — latest downloadable build is ${formatTag(downloadRelease.tag_name)}.`;
+        } else {
+          statusEl.textContent = `${latestTag} has no APK assets published yet.`;
+        }
       }
-    });
-  });
-  // Active dock link on scroll
-  const dockLinks = [...document.querySelectorAll(".dock a")];
-  const sections = dockLinks
-    .map((a) => document.querySelector(a.getAttribute("href")))
-    .filter(Boolean);
-  if (!("IntersectionObserver" in window) || !sections.length) return;
-  const obs = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (e.isIntersecting) {
-        dockLinks.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${e.target.id}`));
-      }
-    });
-  }, { rootMargin: "-40% 0px -55% 0px" });
-  sections.forEach((s) => obs.observe(s));
-}
 
-// ─── Init ───
-document.addEventListener("DOMContentLoaded", () => {
-  initReveal();
-  loadReleases();
-  initAnnouncements();
-  initSupport();
-  initNav();
+      if (downloadStatus) {
+        if (!latestHasAssets) {
+          downloadStatus.hidden = false;
+          downloadStatus.textContent =
+            downloadRelease && downloadRelease !== latest
+              ? `${latestTag} is published, but its APK assets are not available yet. The download buttons above serve ${formatTag(downloadRelease.tag_name)}, the newest release with APK files.`
+              : `${latestTag} is published, but its APK assets are not available yet. Check the release page for updates.`;
+        } else {
+          downloadStatus.hidden = true;
+          downloadStatus.textContent = "";
+        }
+      }
+    };
+
+    const renderArchive = () => {
+      if (!releaseList) return;
+      releaseList.textContent = "";
+      const releases = state.releases;
+      const latest = state.latest;
+      const latestAssets = assetsByAbi(latest);
+
+      const latestCard = document.createElement("article");
+      latestCard.className = "release-latest";
+
+      const top = document.createElement("div");
+      top.className = "release-latest-top";
+
+      const headingWrap = document.createElement("div");
+      const title = document.createElement("h3");
+      title.className = "release-title";
+      title.textContent = latest.name || `Aniraku ${formatTag(latest.tag_name)}`;
+      headingWrap.append(title);
+
+      const meta = document.createElement("div");
+      meta.className = "release-meta";
+      const dateText = formatDate(latest.published_at);
+      if (dateText) {
+        const dateSpan = document.createElement("span");
+        dateSpan.textContent = dateText;
+        meta.appendChild(dateSpan);
+      }
+      if (latest.html_url) {
+        const ghLink = document.createElement("a");
+        ghLink.className = "text-link";
+        ghLink.href = safeHref(latest.html_url, RELEASES_PAGE);
+        ghLink.textContent = "Open on GitHub →";
+        meta.appendChild(ghLink);
+      }
+      top.append(headingWrap, meta);
+      latestCard.appendChild(top);
+
+      const descText = excerpt(latest.body);
+      if (descText) {
+        const desc = document.createElement("p");
+        desc.className = "release-desc";
+        desc.textContent = descText;
+        latestCard.appendChild(desc);
+      }
+
+      if (latestAssets.size) {
+        const assetsWrap = document.createElement("div");
+        assetsWrap.className = "release-assets";
+        [...latestAssets.values()].forEach((asset) => {
+          const link = document.createElement("a");
+          link.className = "asset-row";
+          link.href = safeHref(asset.browser_download_url, RELEASES_PAGE);
+
+          const arch = document.createElement("span");
+          arch.className = "asset-arch";
+          arch.textContent = abiLabelForAsset(asset.name);
+
+          const name = document.createElement("span");
+          name.className = "asset-name";
+          name.textContent = asset.name;
+
+          const size = document.createElement("span");
+          size.className = "asset-meta";
+          size.textContent = formatBytes(asset.size);
+
+          const arrow = document.createElement("span");
+          arrow.className = "asset-arrow";
+          arrow.setAttribute("aria-hidden", "true");
+          arrow.textContent = "↓";
+
+          link.append(arch, name, size, arrow);
+          assetsWrap.appendChild(link);
+        });
+        latestCard.appendChild(assetsWrap);
+      } else {
+        const empty = document.createElement("p");
+        empty.className = "release-empty";
+        empty.textContent = "APK assets have not been published for this release yet.";
+        if (state.downloadRelease && state.downloadRelease !== latest) {
+          empty.textContent += ` The download section currently serves ${formatTag(state.downloadRelease.tag_name)}, the newest release with APK files.`;
+        }
+        latestCard.appendChild(empty);
+      }
+
+      const links = document.createElement("div");
+      links.className = "release-links";
+      if (latest.html_url) {
+        const notes = document.createElement("a");
+        notes.className = "text-link";
+        notes.href = safeHref(latest.html_url, RELEASES_PAGE);
+        notes.textContent = "Release page →";
+        links.appendChild(notes);
+      }
+      const all = document.createElement("a");
+      all.className = "text-link";
+      all.href = RELEASES_PAGE;
+      all.textContent = "All releases on GitHub →";
+      links.appendChild(all);
+      latestCard.appendChild(links);
+
+      releaseList.appendChild(latestCard);
+
+      const olderReleases = releases.filter((release) => release !== latest);
+      if (olderReleases.length) {
+        const archive = document.createElement("div");
+        archive.className = "release-archive";
+
+        const older = document.createElement("div");
+        older.className = "archive-older";
+        older.hidden = true;
+
+        olderReleases.forEach((release) => {
+          const row = document.createElement("a");
+          row.className = "release-row";
+          row.href = safeHref(release.html_url, RELEASES_PAGE);
+
+          const left = document.createElement("div");
+          const h3 = document.createElement("h3");
+          h3.textContent = release.name || `Aniraku ${formatTag(release.tag_name)}`;
+          const p = document.createElement("p");
+          p.textContent = excerpt(release.body) || "Release notes on GitHub.";
+          left.append(h3, p);
+
+          const right = document.createElement("div");
+          right.className = "release-row-meta";
+          const assets = assetsByAbi(release);
+          const count = assets.size;
+          const countSpan = document.createElement("span");
+          countSpan.textContent = count ? `${count} APK${count === 1 ? "" : "s"}` : "No APK assets";
+          const dateSpan = document.createElement("span");
+          dateSpan.textContent = formatDate(release.published_at);
+          right.append(countSpan, dateSpan);
+
+          row.append(left, right);
+          older.appendChild(row);
+        });
+
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "btn btn-secondary archive-toggle";
+        toggle.textContent = `Show older releases (${olderReleases.length})`;
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.addEventListener("click", () => {
+          const open = older.hidden;
+          older.hidden = !open;
+          toggle.setAttribute("aria-expanded", String(open));
+          toggle.textContent = open ? "Hide older releases" : `Show older releases (${olderReleases.length})`;
+        });
+
+        archive.append(older, toggle);
+        releaseList.appendChild(archive);
+      }
+    };
+
+    radios.forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (!radio.checked) return;
+        state.selectedAbi = radio.value;
+        updateConsoleDownload();
+      });
+    });
+
+    const applyReleases = (data) => {
+      if (!Array.isArray(data)) throw new Error("Unexpected release response");
+      const releases = data.filter((item) => item && !item.draft && typeof item.tag_name === "string");
+      if (!releases.length) throw new Error("No published releases");
+
+      state.releases = releases;
+      state.latest = releases.find((item) => !item.prerelease) || releases[0];
+
+      const latestMap = assetsByAbi(state.latest);
+      if (latestMap.size) {
+        state.downloadRelease = state.latest;
+        state.assets = latestMap;
+      } else {
+        const withAssets = releases.find((item) => assetsByAbi(item).size);
+        state.downloadRelease = withAssets || state.latest;
+        state.assets = withAssets ? assetsByAbi(withAssets) : new Map();
+      }
+
+      renderReleaseUI();
+      renderArchive();
+
+      // Prefer the newest downloadable release's tag for the hero/version labels
+      // when the latest tag has no APK assets yet.
+      if (state.downloadRelease && state.downloadRelease !== state.latest) {
+        const tag = formatTag(state.downloadRelease.tag_name);
+        document.querySelectorAll("[data-release-version]").forEach((el) => {
+          el.textContent = tag;
+        });
+      }
+    };
+
+    applyReleases([FALLBACK_RELEASE]);
+
+    const parseReleaseResponse = (response) => {
+      if (!response.ok) throw new Error(`Release data responded ${response.status}`);
+      return response.json();
+    };
+
+    fetch("./releases.json")
+      .then(parseReleaseResponse)
+      .catch(() =>
+        fetch(RELEASES_API, {
+          headers: { Accept: "application/vnd.github+json" },
+        }).then(parseReleaseResponse)
+      )
+      .then(applyReleases)
+      .catch(() => {
+        if (statusEl) {
+          statusEl.textContent = `Bundled release ${formatTag(state.latest.tag_name)} · Published ${formatDate(state.latest.published_at)}`;
+        }
+      });
+  };
+
+  initShowcase();
   initCopy();
-});
+  initReleases();
+})();

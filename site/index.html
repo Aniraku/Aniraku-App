@@ -2,475 +2,537 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Aniraku — Anime, without the noise</title>
-  <meta name="description" content="Aniraku — Free and open source anime streaming for Android. No ads, no tracking. AniSkip, 4-layer server fallback, custom subtitles, offline downloads, MAL + AniList sync.">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090909">
+  <link rel="canonical" href="https://aniraku.github.io/Aniraku-App/">
+  <title>Aniraku — Anime, without the noise</title>
+  <meta name="description" content="Aniraku is a free, open source anime app for Android. Download the latest APK — no ads, no tracking, no sign-up wall. AniSkip, 4-layer server fallback, offline downloads, MAL + AniList sync.">
   <meta property="og:title" content="Aniraku — Anime, without the noise">
-  <meta property="og:description" content="Free anime streaming for Android. No ads. No tracking. Open source.">
+  <meta property="og:description" content="Free, open source anime for Android. Direct APK downloads from GitHub Releases.">
   <meta property="og:type" content="website">
-  <meta property="og:url" content="https://aniraku.tech">
+  <meta property="og:url" content="https://aniraku.github.io/Aniraku-App/">
+  <meta property="og:image" content="https://aniraku.github.io/Aniraku-App/assets/icon.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='14' y='14' width='72' height='72' rx='22' fill='%23090909' stroke='%23F6F6F2' stroke-width='6'/><circle cx='50' cy='50' r='12' fill='none' stroke='%23F6F6F2' stroke-width='7'/><circle cx='66' cy='66' r='6' fill='%2396D37B'/></svg>">
-  <link rel="stylesheet" href="app.css">
+  <meta name="twitter:title" content="Aniraku — Anime, without the noise">
+  <meta name="twitter:description" content="Free, open source anime for Android. Direct APK downloads from GitHub Releases.">
+  <meta name="twitter:image" content="https://aniraku.github.io/Aniraku-App/assets/icon.png">
+  <link rel="icon" href="./assets/icon.png" sizes="any" type="image/png">
+  <link rel="apple-touch-icon" href="./assets/icon.png">
+  <link rel="manifest" href="./site.webmanifest">
+  <link rel="preload" href="./assets/fonts/ndot-77-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./app.css">
+  <script src="./app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-<a href="#main" class="skip-link">Skip to main</a>
-
-<!-- ═══ NAV ═══ -->
-<nav class="nav">
-  <a href="#top" class="nav-brand"><i></i>ANIRAKU<em id="nav-version">V5.9.3</em></a>
-  <div class="nav-links">
-    <a href="#features">Features</a>
-    <a href="#app">App</a>
-    <a href="#watch">Player</a>
-    <a href="#download">Download</a>
-    <a href="#news">News</a>
-    <a href="#support">Support</a>
-    <a href="#docs">Docs</a>
-  </div>
-  <a href="#download" class="nav-cta">Get App →</a>
-</nav>
-
-<!-- ═══ ANNOUNCEMENT BANNER (populated from announcements.json) ═══ -->
-<div id="announcement-banner" class="announce" hidden></div>
-
-<main id="main">
-<!-- ═══ HERO ═══ -->
-<section class="hero" id="top">
-  <div class="hero-bg" aria-hidden="true"></div>
-  <div class="hero-inner">
-    <div class="hero-copy">
-      <div class="hero-eyebrow"><i></i><b id="hero-tag">V5.9.3</b><span>STABLE · ANDROID 9+</span><span class="live-dot"></span></div>
-      <h1>Anime,<br>without<br><em>the noise.</em></h1>
-      <p class="hero-sub">A free anime app for Android, built in the open. No ads, no tracking, no sign-up wall — install it, pick a show, press play. Offline downloads, AniSkip, and a seven-day airing schedule included.</p>
-      <div class="hero-actions">
-        <a href="#download" class="btn btn-primary" id="hero-download">Download APK</a>
-        <a href="#app" class="btn btn-outline">See the app</a>
-      </div>
-      <dl class="hero-stats">
-        <div class="hero-stat"><dt>Version</dt><dd id="hero-version">V5.9.3</dd></div>
-        <div class="hero-stat"><dt>Package</dt><dd>aniraku.anime.app</dd></div>
-        <div class="hero-stat"><dt>Min Android</dt><dd>9.0+</dd></div>
-        <div class="hero-stat"><dt>Builds</dt><dd>ARM64 · ARM32 · Universal</dd></div>
-      </dl>
-    </div>
-
-    <div class="hero-visual" aria-hidden="true">
-      <div class="hero-glow"></div>
-      <div class="phone">
-        <img src="assets/home.jpg" alt="" loading="eager">
-        <span class="phone-label">ANIRAKU V5</span>
-      </div>
-      <div class="chip chip-a"><i></i>CONTINUE · EP 12</div>
-      <div class="chip chip-b"><i></i>SUB · S1</div>
-      <div class="chip chip-c"><i></i>NO ADS · NO TRACKING</div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══ TICKER ═══ -->
-<div class="ticker" aria-hidden="true">
-  <div class="ticker-track">
-    <span>NO ADS</span><i></i><span>NO TRACKING</span><i></i><span>OPEN SOURCE</span><i></i><span>MULTI-PROVIDER</span><i></i><span>ANISKIP</span><i></i><span>OFFLINE DOWNLOADS</span><i></i><span>MAL + ANILIST SYNC</span><i></i>
-    <span>NO ADS</span><i></i><span>NO TRACKING</span><i></i><span>OPEN SOURCE</span><i></i><span>MULTI-PROVIDER</span><i></i><span>ANISKIP</span><i></i><span>OFFLINE DOWNLOADS</span><i></i><span>MAL + ANILIST SYNC</span><i></i>
-  </div>
-</div>
-
-<!-- ═══ FEATURES ═══ -->
-<section class="features reveal" id="features">
-  <div class="feature">
-    <div class="feature-num">01</div>
-    <div class="feature-title">Zero Tracking</div>
-    <div class="feature-desc">No analytics, no telemetry, no "personalized experience" nonsense. What you watch never leaves your phone.</div>
-  </div>
-  <div class="feature">
-    <div class="feature-num">02</div>
-    <div class="feature-title">No Ads</div>
-    <div class="feature-desc">No pre-rolls, no mid-rolls, no popups begging for premium. The episode just plays.</div>
-  </div>
-  <div class="feature">
-    <div class="feature-num">03</div>
-    <div class="feature-title">Multi-Provider</div>
-    <div class="feature-desc">Every server the backend lists, deduped, with a four-layer fallback chain. If a stream dies mid-episode, the app rotates to the next one.</div>
-  </div>
-  <div class="feature">
-    <div class="feature-num">04</div>
-    <div class="feature-title">Offline Downloads</div>
-    <div class="feature-desc">Real in-app downloads, not an external downloader. Resumable, byte-accurate progress, Wi-Fi-only and a storage quota you set.</div>
-  </div>
-  <div class="feature">
-    <div class="feature-num">05</div>
-    <div class="feature-title">Two-Way Sync</div>
-    <div class="feature-desc">Import and export your list with MyAnimeList or AniList. Bookmarks sync in the cloud, so a new phone keeps your place.</div>
-  </div>
-  <div class="feature">
-    <div class="feature-num">06</div>
-    <div class="feature-title">Episode Alerts</div>
-    <div class="feature-desc">Follow a show and the bell does the rest. New episodes arrive as a push and in Library → Alerts, never a silent drop.</div>
-  </div>
-  <div class="feature">
-    <div class="feature-num">07</div>
-    <div class="feature-title">Real Player</div>
-    <div class="feature-desc">AniSkip, chapters, PiP, sleep timer, per-server quality memory and subtitle styling. A player, not a video tag.</div>
-  </div>
-  <div class="feature">
-    <div class="feature-num">08</div>
-    <div class="feature-title">Fully Open</div>
-    <div class="feature-desc">The whole codebase is on GitHub. Read it, fork it, or send a fix — that's how it got this far.</div>
-  </div>
-</section>
-
-<!-- ═══ APP SCREENS ═══ -->
-<section class="section" id="app">
-  <div class="section-label"><i></i>THE APP</div>
-  <h2 class="section-title">Built <span>for you.</span></h2>
-  <p class="section-desc">Real captures from v5.8.10.2 — no mockups, no relabelled screens. Here's what you're actually tapping through.</p>
-
-  <div class="screen-grid reveal">
-    <div class="screen-card">
-      <div class="screen-num">01</div>
-      <div class="screen-name">Home</div>
-      <div class="screen-tag">DISCOVER</div>
-      <img class="screen-img" src="assets/home.jpg" alt="Home tab with hero pick, Continue Watching rail and Trending Now" loading="lazy" width="1080" height="2332">
-      <div class="screen-desc">Your unfinished episodes at the top with exact progress, a hero pick, and what's trending tonight.</div>
-      <div class="screen-tags"><span>Continue Watching</span><span>Trending Now</span><span>Pull to Refresh</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">02</div>
-      <div class="screen-name">Search</div>
-      <div class="screen-tag">FIND IT</div>
-      <img class="screen-img" src="assets/catalog.jpg" alt="Search tab with search field, filters, top searches and trending grid" loading="lazy" width="1080" height="2322">
-      <div class="screen-desc">One search box plus real filters — genre, format, status, season, year and sort. Top searches before you type.</div>
-      <div class="screen-tags"><span>Filters</span><span>Genre</span><span>Top Searches</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">03</div>
-      <div class="screen-name">Schedule</div>
-      <div class="screen-tag">NEXT 7 DAYS</div>
-      <img class="screen-img" src="assets/watch.jpg" alt="Schedule tab showing seven days of episode air times with reminder bells" loading="lazy" width="1080" height="2319">
-      <div class="screen-desc">Everything airing in the next week, grouped by day with the exact time. Tap the bell to get a reminder.</div>
-      <div class="screen-tags"><span>7-Day View</span><span>Air Times</span><span>Reminders</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">04</div>
-      <div class="screen-name">Library</div>
-      <div class="screen-tag">MY LIST</div>
-      <img class="screen-img" src="assets/library.jpg" alt="Library Saved tab with status chips, sort controls and list/grid toggles" loading="lazy" width="1080" height="2311">
-      <div class="screen-desc">Saved shows with status chips, saved search, offline filter, and list or grid view. Sort by recent, title or score.</div>
-      <div class="screen-tags"><span>Status Chips</span><span>Offline Filter</span><span>Sort</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">05</div>
-      <div class="screen-name">History</div>
-      <div class="screen-tag">RESUME</div>
-      <img class="screen-img" src="assets/history.jpg" alt="Library History tab with per-episode progress and resume buttons" loading="lazy" width="1080" height="2323">
-      <div class="screen-desc">Pick up where you left off. Every row shows how far into the episode you got, and resumes there.</div>
-      <div class="screen-tags"><span>Per-Episode Progress</span><span>Resume</span><span>Clear History</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">06</div>
-      <div class="screen-name">Alerts</div>
-      <div class="screen-tag">EPISODE FEED</div>
-      <img class="screen-img" src="assets/alerts.jpg" alt="Library Alerts tab listing newly available episodes with unread state" loading="lazy" width="1080" height="2308">
-      <div class="screen-desc">When a show you follow drops an episode it lands here — and as a push notification, if you allow it.</div>
-      <div class="screen-tags"><span>New Episodes</span><span>Unread</span><span>Mark All Read</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">07</div>
-      <div class="screen-name">Profile</div>
-      <div class="screen-tag">YOUR SPACE</div>
-      <img class="screen-img" src="assets/profile.jpg" alt="Profile tab with watch statistics and top anime list" loading="lazy" width="1080" height="2308">
-      <div class="screen-desc">Hours watched, episodes, anime count, day streak, and your top shows. Avatars are preset art, synced with this site.</div>
-      <div class="screen-tags"><span>Watch Stats</span><span>Top Anime</span><span>Avatars</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">08</div>
-      <div class="screen-name">Settings</div>
-      <div class="screen-tag">CONTROL ROOM</div>
-      <img class="screen-img" src="assets/setting.jpg" alt="Settings screen with account, NSFW gate, notifications and library sync" loading="lazy" width="1080" height="2328">
-      <div class="screen-desc">NSFW gate behind an age check, notification switches, MAL and AniList import/export, and a build check.</div>
-      <div class="screen-tags"><span>NSFW Gate</span><span>MAL + AniList</span><span>Notifications</span></div>
-    </div>
-    <div class="screen-card">
-      <div class="screen-num">09</div>
-      <div class="screen-name">Random</div>
-      <div class="screen-tag">SURPRISE ME</div>
-      <img class="screen-img" src="assets/random.jpg" alt="Random tab showing a single random anime pick" loading="lazy" width="1080" height="2329">
-      <div class="screen-desc">For the nights when nothing sounds good. One tap pulls a random title out of a pool of thousands.</div>
-      <div class="screen-tags"><span>One Tap</span><span>Poster First</span><span>Any Genre</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- ═══ DETAIL DEEP DIVE ═══ -->
-<section class="section">
-  <div class="detail-grid reveal">
-    <div>
-      <div class="section-label"><i></i>ANIME DETAIL</div>
-      <h2 class="section-title">Every detail,<br><span>at a glance.</span></h2>
-      <p class="section-desc">Open any anime and you get the synopsis, when the next episode airs, the watch order, and what to start after it ends.</p>
-      <div class="detail-tags">
-        <span>Relationships</span>
-        <span>Recommendations</span>
-        <span>Airing Countdown</span>
-        <span>Deep Links</span>
+  <header class="site-header" id="top">
+    <div class="page-container header-inner">
+      <a class="brand-link" href="#top" aria-label="Aniraku home">
+        <span class="brand-wordmark">ANIRAKU</span>
+        <span class="brand-dot" aria-hidden="true"></span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#features">Features</a>
+        <a href="#inside">Inside</a>
+        <a href="#download">Download</a>
+        <a href="#releases">Releases</a>
+        <a href="#support">Support</a>
+        <a href="#docs">Docs</a>
+      </nav>
+      <div class="header-actions">
+        <a class="btn btn-primary btn-small header-download" href="#download">Download APK</a>
       </div>
     </div>
-    <ul class="detail-list">
-      <li><span>01</span><div><b>Share Anywhere</b><p>Every anime has a link — <code>aniraku://anime/{id}</code> in the app, <code>aniraku.tech/anime/{id}</code> on the web — with a copy button.</p></div></li>
-      <li><span>02</span><div><b>Airing Countdown</b><p>Following something weekly? A live countdown shows exactly how long until the next episode, plus which episode it is.</p></div></li>
-      <li><span>03</span><div><b>Relationships</b><p>Sequels, prequels, side stories and spin-offs, grouped by relation type so the watch order isn't guesswork.</p></div></li>
-      <li><span>04</span><div><b>More Like This</b><p>A recommendations rail pulled per title, so the next show is one tap away instead of a search.</p></div></li>
-      <li><span>05</span><div><b>Notify Me</b><p>Bell icon on any anime. When a new episode drops you get a push and an entry in Library → Alerts.</p></div></li>
-      <li><span>06</span><div><b>Episode Grid</b><p>Thumbnails, filler tags, per-episode progress, a 1–10 rating on each, and 20 episodes a page.</p></div></li>
-    </ul>
-  </div>
-</section>
+  </header>
 
-<!-- ═══ WATCH EXPERIENCE ═══ -->
-<section class="section" id="watch">
-  <div class="watch-grid reveal">
-    <div>
-      <div class="section-label"><i></i>WATCH</div>
-      <h2 class="section-title">Watch<br><span>your way.</span></h2>
-      <p class="section-desc">It works the way your hands expect: tap to pause, swipe for volume, double-tap to skip. And when a stream dies, the player rotates servers before you notice.</p>
-      <div class="detail-tags">
-        <span>Gesture Controls</span>
-        <span>Picture-in-Picture</span>
-        <span>Custom Subtitles</span>
-        <span>Sleep Timer</span>
-      </div>
-    </div>
-    <div class="watch-notes">
-      <div class="watch-note"><b>01 · SEEK</b><p>Double-tap the left side to jump back 10 seconds, the right side to jump forward. Hold your finger down for 2× speed.</p></div>
-      <div class="watch-note"><b>02 · SWIPE</b><p>Slide up the left edge for brightness, the right edge for volume. Drag the bar to scrub.</p></div>
-      <div class="watch-note"><b>03 · SUBTITLES</b><p>Pick the track, then set font, size, background opacity, outline thickness and offset. Preferences stick between episodes.</p></div>
-      <div class="watch-note"><b>04 · SOURCES</b><p>Sub and Dub servers side by side, each remembering its own quality. Four fallback layers rotate if a stream won't start.</p></div>
-      <div class="watch-note"><b>05 · ANISKIP</b><p>Intro and outro markers are detected automatically, with a skip button on the video — no more 90-second openings.</p></div>
-      <div class="watch-note"><b>06 · SLEEP</b><p>Timer presets from 15 minutes to 2 hours, with a countdown pill on the video. It pauses itself while you doze off.</p></div>
-    </div>
-  </div>
-</section>
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-motif" aria-hidden="true"></div>
 
-<!-- ═══ DOWNLOAD ═══ -->
-<section class="section" id="download">
-  <div class="section-label"><i></i>GET STARTED</div>
-  <h2 class="section-title">Install <span>Aniraku.</span></h2>
-  <p class="section-desc">No Play Store, no account, no waiting. Grab the file, tap it, done.</p>
-
-  <div class="arch-grid reveal" id="arch-grid">
-    <a class="arch-card arch-hero" id="arch-universal" href="https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.3/aniraku-v5.9.3-universal.apk">
-      <span class="arch-badge">RECOMMENDED</span>
-      <b>Universal</b>
-      <p>All devices · ARM64 + ARM32 + x86_64</p>
-      <span class="arch-cta">Download · <em id="arch-universal-ver">V5.9.3</em> →</span>
-    </a>
-    <a class="arch-card" id="arch-arm64" href="https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.3/aniraku-v5.9.3-arm64.apk">
-      <span class="arch-badge arch-badge-alt">64-BIT</span>
-      <b>ARM64</b>
-      <p>Most modern phones · smaller file</p>
-      <span class="arch-cta">Download APK →</span>
-    </a>
-    <a class="arch-card" id="arch-arm32" href="https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.3/aniraku-v5.9.3-arm32.apk">
-      <span class="arch-badge arch-badge-alt">32-BIT</span>
-      <b>ARM32</b>
-      <p>Older devices · Android 9+</p>
-      <span class="arch-cta">Download APK →</span>
-    </a>
-  </div>
-
-  <div class="install-grid reveal">
-    <div>
-      <div class="install-box">
-        <div class="install-box-header">
-          <span>INSTALL</span>
-          <b>ANDROID 9.0+</b>
+      <div class="page-container hero-grid">
+        <div class="hero-copy">
+          <h1 id="hero-title">Anime,<br>without<br>the noise.</h1>
+          <p class="hero-lede">A free, open source anime app for Android. No ads, no tracking, no sign-up wall — install it, pick a show, press play. Offline downloads, AniSkip, and a seven-day airing schedule included.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-large" id="hero-download" href="#download">Download APK <span data-release-version>v5.9.6</span></a>
+            <a class="text-link" href="#features">See what it does <span aria-hidden="true">→</span></a>
+          </div>
+          <dl class="hero-facts">
+            <div>
+              <dt>Version</dt>
+              <dd data-release-version>v5.9.6</dd>
+            </div>
+            <div>
+              <dt>Package</dt>
+              <dd>aniraku.anime.app</dd>
+            </div>
+            <div>
+              <dt>Min Android</dt>
+              <dd>9.0+</dd>
+            </div>
+            <div>
+              <dt>Builds</dt>
+              <dd>ARM64 · ARM32 · Universal</dd>
+            </div>
+          </dl>
         </div>
-        <ol class="install-steps">
-          <li><b>01</b><p><strong>Download the APK</strong> — Universal works on every phone. Only pick ARM64/ARM32 if you know you need the smaller file.</p></li>
-          <li><b>02</b><p><strong>Allow unknown sources</strong> — Android will ask. It's under Settings → Security → “Install unknown apps”.</p></li>
-          <li><b>03</b><p><strong>Install</strong> — open the file from your notifications and tap through.</p></li>
-          <li><b>04</b><p><strong>Open &amp; watch</strong> — that's genuinely it. Sign in later if you want your list synced.</p></li>
-        </ol>
-        <div class="warn"><p>Package <code>aniraku.anime.app</code>. Upgrading from the old <code>aniraku.anine.app</code> alpha, or from anything older than v5.8.0? Uninstall it first — Android treats it as a separate app. On some devices you may need to revoke the permission after install to re-enable Play Protect.</p></div>
-      </div>
-    </div>
 
-    <div>
-      <div class="install-box">
-        <div class="install-box-header">
-          <span>RELEASES</span>
-          <b id="install-latest">V5.9.3</b>
+        <aside class="release-console" aria-labelledby="console-title">
+          <div class="console-head">
+            <div>
+              <h2 id="console-title">Latest release</h2>
+              <p class="console-sub" id="release-status" role="status">Aniraku v5.9.6 · Published Dec 14, 2026</p>
+            </div>
+            <span class="console-version" data-release-version>v5.9.6</span>
+          </div>
+
+          <fieldset class="abi-picker">
+            <legend>Choose your build</legend>
+            <div class="abi-options">
+              <label class="abi-option">
+                <input type="radio" name="abi" value="universal" checked>
+                <span class="abi-option-face">
+                  <span class="abi-name">Universal</span>
+                  <span class="abi-note">Every device · largest file</span>
+                </span>
+              </label>
+              <label class="abi-option">
+                <input type="radio" name="abi" value="arm64">
+                <span class="abi-option-face">
+                  <span class="abi-name">ARM64</span>
+                  <span class="abi-note">Most Android phones</span>
+                </span>
+              </label>
+              <label class="abi-option">
+                <input type="radio" name="abi" value="arm32">
+                <span class="abi-option-face">
+                  <span class="abi-name">ARM32</span>
+                  <span class="abi-note">Older 32-bit devices</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <a class="btn btn-primary btn-block" id="console-download" href="https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-universal.apk">
+            <span id="console-download-label">Download Universal APK</span>
+            <span aria-hidden="true">↓</span>
+          </a>
+          <p class="console-file" id="console-file">aniraku-v5.9.6-universal.apk · 61.0 MB</p>
+          <a class="text-link console-notes" id="console-notes" href="https://github.com/Aniraku/Aniraku-App/releases/tag/v5.9.6">Release notes <span aria-hidden="true">→</span></a>
+        </aside>
+      </div>
+    </section>
+
+    <section class="statement-band" aria-labelledby="statement-title">
+      <div class="page-container">
+        <h2 class="statement-lines" id="statement-title">
+          <span>No ads.</span>
+          <span>No tracking.</span>
+          <span>No sign-up wall.</span>
+        </h2>
+      </div>
+    </section>
+
+    <section class="section features" id="features" aria-labelledby="features-title">
+      <div class="page-container">
+        <div class="section-head" data-reveal>
+          <h2 id="features-title">A real player.<br>Zero noise.</h2>
+          <p>Multi-provider streaming, offline downloads and a seven-day airing schedule, wrapped in a quiet Android app built in the open.</p>
         </div>
+
+        <div class="feature-mosaic">
+          <article class="feature-tile feature-tile-lead" data-reveal>
+            <p class="tile-figure" aria-hidden="true">Player</p>
+            <h3>A player, not a video tag.</h3>
+            <p>Tap to pause, swipe for volume, double-tap to skip 10 seconds, hold for 2× speed. When a stream dies mid-episode, the player rotates servers before you notice.</p>
+            <p class="tile-detail">AniSkip · Chapters · PiP · Sleep timer · Per-server quality memory · Custom subtitles</p>
+          </article>
+
+          <article class="feature-tile feature-tile-audio" data-reveal>
+            <p class="tile-figure" aria-hidden="true">4×</p>
+            <h3>No dead streams</h3>
+            <p>Every server the backend lists, deduped, with a four-layer fallback chain. Sub and Dub side by side, each remembering its own quality.</p>
+          </article>
+
+          <article class="feature-tile feature-tile-flow" data-reveal>
+            <p class="tile-figure" aria-hidden="true">7d</p>
+            <h3>Airing, tracked</h3>
+            <p>A seven-day schedule with exact air times and reminders. New episodes arrive as a push and in Library → Alerts, never a silent drop.</p>
+          </article>
+
+          <article class="feature-tile feature-tile-offline" data-reveal>
+            <p class="tile-figure" aria-hidden="true">Offline</p>
+            <h3>Offline by choice</h3>
+            <p>Real in-app downloads, not an external downloader. Resumable, byte-accurate progress, Wi-Fi-only and a storage quota you set.</p>
+          </article>
+
+          <article class="feature-tile feature-tile-library" data-reveal>
+            <p class="tile-figure" aria-hidden="true">Sync</p>
+            <h3>Your list, synced</h3>
+            <p>Import and export with MyAnimeList or AniList. Bookmarks sync in the cloud, so a new phone keeps your place.</p>
+          </article>
+
+          <article class="feature-tile feature-tile-tools" data-reveal>
+            <p class="tile-figure" aria-hidden="true">Open</p>
+            <h3>Fully open</h3>
+            <p>The whole codebase is on GitHub. Read it, fork it, or send a fix — that's how it got this far.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section showcase" id="inside" aria-labelledby="showcase-title">
+      <div class="page-container">
+        <div class="section-head showcase-head" data-reveal>
+          <h2 id="showcase-title">Inside the app.</h2>
+          <p>Real captures from the Android build — no mockups, no relabelled screens. Here's what you're actually tapping through.</p>
+        </div>
+
+        <div class="showcase-grid">
+          <div class="showcase-side" data-reveal>
+            <div class="showcase-index" role="tablist" aria-label="App screens">
+              <button class="showcase-tab" type="button" role="tab" id="showcase-tab-home" aria-controls="showcase-panel" aria-selected="true" tabindex="0" data-showcase="home" data-src="assets/home.jpg" data-alt="Home tab with hero pick, Continue Watching rail and Trending Now" data-fact="Your unfinished episodes at the top with exact progress, a hero pick, and what's trending tonight.">Home</button>
+              <button class="showcase-tab" type="button" role="tab" id="showcase-tab-search" aria-controls="showcase-panel" aria-selected="false" tabindex="-1" data-showcase="search" data-src="assets/catalog.jpg" data-alt="Search tab with search field, filters, top searches and trending grid" data-fact="One search box plus real filters — genre, format, status, season, year and sort. Top searches before you type.">Search</button>
+              <button class="showcase-tab" type="button" role="tab" id="showcase-tab-schedule" aria-controls="showcase-panel" aria-selected="false" tabindex="-1" data-showcase="schedule" data-src="assets/watch.jpg" data-alt="Schedule tab showing seven days of episode air times with reminder bells" data-fact="Everything airing in the next week, grouped by day with the exact time. Tap the bell to get a reminder.">Schedule</button>
+              <button class="showcase-tab" type="button" role="tab" id="showcase-tab-library" aria-controls="showcase-panel" aria-selected="false" tabindex="-1" data-showcase="library" data-src="assets/library.jpg" data-alt="Library Saved tab with status chips, sort controls and list/grid toggles" data-fact="Saved shows with status chips, saved search, offline filter, and list or grid view. Sort by recent, title or score.">Library</button>
+              <button class="showcase-tab" type="button" role="tab" id="showcase-tab-alerts" aria-controls="showcase-panel" aria-selected="false" tabindex="-1" data-showcase="alerts" data-src="assets/alerts.jpg" data-alt="Library Alerts tab listing newly available episodes with unread state" data-fact="When a show you follow drops an episode it lands here — and as a push notification, if you allow it.">Alerts</button>
+              <button class="showcase-tab" type="button" role="tab" id="showcase-tab-settings" aria-controls="showcase-panel" aria-selected="false" tabindex="-1" data-showcase="settings" data-src="assets/setting.jpg" data-alt="Settings screen with account, NSFW gate, notifications and library sync" data-fact="NSFW gate behind an age check, notification switches, MAL and AniList import/export, and a build check.">Settings</button>
+            </div>
+            <p class="showcase-fact" id="showcase-fact">Your unfinished episodes at the top with exact progress, a hero pick, and what's trending tonight.</p>
+            <p class="showcase-note">Real capture from v5.8.10.2 — not a mockup.</p>
+          </div>
+
+          <div class="showcase-stage" data-reveal>
+            <div class="showcase-disc" aria-hidden="true"></div>
+            <div class="showcase-phone" id="showcase-panel" role="tabpanel" aria-labelledby="showcase-tab-home">
+              <img id="showcase-image" src="assets/home.jpg" alt="Home tab with hero pick, Continue Watching rail and Trending Now" width="1080" height="2332">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section download" id="download" aria-labelledby="download-title">
+      <div class="page-container">
+        <div class="section-head" data-reveal>
+          <h2 id="download-title">Download the latest build.</h2>
+          <p>Android APKs are published directly on GitHub Releases. No Play Store, no account, no waiting.</p>
+        </div>
+
+        <div class="download-grid">
+          <a class="download-card download-card-main" data-download-abi="universal" href="https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-universal.apk" data-reveal>
+            <h3>Universal</h3>
+            <p class="download-rec">Recommended if you're not sure — works on every device.</p>
+            <span class="download-file" data-asset-name="universal">aniraku-v5.9.6-universal.apk · 61.0 MB</span>
+            <span class="download-action">Download APK <span aria-hidden="true">↓</span></span>
+          </a>
+
+          <a class="download-card" data-download-abi="arm64" href="https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-arm64.apk" data-reveal>
+            <h3>ARM64</h3>
+            <p>Most modern Android phones. Smaller file.</p>
+            <span class="download-file" data-asset-name="arm64">aniraku-v5.9.6-arm64.apk · 37.0 MB</span>
+            <span class="download-action">Download APK <span aria-hidden="true">↓</span></span>
+          </a>
+
+          <a class="download-card" data-download-abi="arm32" href="https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-arm32.apk" data-reveal>
+            <h3>ARM32</h3>
+            <p>Older 32-bit Android devices.</p>
+            <span class="download-file" data-asset-name="arm32">aniraku-v5.9.6-arm32.apk · 33.0 MB</span>
+            <span class="download-action">Download APK <span aria-hidden="true">↓</span></span>
+          </a>
+        </div>
+
+        <p class="download-status" id="download-status" role="status" hidden></p>
+
+        <div class="install-grid">
+          <div class="install-steps" data-reveal>
+            <h3>Install on Android</h3>
+            <ol>
+              <li>
+                <div>
+                  <strong>Download the APK</strong>
+                  <span>Universal works on every phone. ARM64 and ARM32 are smaller builds for their architectures.</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Allow installs from your browser or file manager</strong>
+                  <span>Android may ask for permission the first time you install a direct APK.</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Open the file and install</strong>
+                  <span>Confirm the source is your browser or file manager if Android shows a warning.</span>
+                </div>
+              </li>
+              <li>
+                <div>
+                  <strong>Open Aniraku</strong>
+                  <span>No account is needed. Sign in later only if you want your watch history and library synced.</span>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <aside class="install-note" data-reveal>
+            <h3>Before you update</h3>
+            <p>Aniraku installs as <code>aniraku.anime.app</code>. Newer APKs install straight over v5.8.0 and later, keeping your library and history. Coming from the old <code>aniraku.anine.app</code> alpha, or anything older than v5.8.0? Uninstall it first — Android treats it as a separate app.</p>
+            <p>Current release: <strong data-release-version>v5.9.6</strong>. Android 9.0+ only. On some devices you may need to revoke the install permission after setup to re-enable Play Protect.</p>
+            <p>No Google Play. No App Store. No account.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section releases" id="releases" aria-labelledby="releases-title">
+      <div class="page-container">
+        <div class="section-head" data-reveal>
+          <h2 id="releases-title">Release archive.</h2>
+          <p>Every tagged build, pulled live from GitHub. Assets update when a release changes.</p>
+        </div>
+
         <div id="release-list" class="release-list">
-          <div class="release-loading"><div class="spinner"></div><div>Loading releases…</div></div>
+          <div class="release-fallback">
+            <div class="release-latest-top">
+              <div>
+                <h3 class="release-title">Aniraku v5.9.6</h3>
+              </div>
+              <a class="text-link" href="https://github.com/Aniraku/Aniraku-App/releases/tag/v5.9.6">Open on GitHub <span aria-hidden="true">→</span></a>
+            </div>
+            <p class="release-desc">touch-seek fixed: scrubbing far ahead no longer restarts the episode at 0:00 when playback recovers from a hiccup, tap-to-seek lands where you tap, and the black overlay lines over the video are gone.</p>
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-</section>
+    </section>
 
-<!-- ═══ NEWS ═══ -->
-<section class="section" id="news">
-  <div class="section-label"><i></i>NEWS</div>
-  <h2 class="section-title">Latest <span>news.</span></h2>
-  <p class="section-desc">Announcements from the Aniraku team — shown here and in the app.</p>
-  <div id="news-list" class="news-list" aria-live="polite">
-    <div class="release-loading"><div class="spinner"></div><div>Loading news…</div></div>
-  </div>
-</section>
+    <section class="section support" id="support" aria-labelledby="support-title">
+      <div class="page-container">
+        <div class="section-head" data-reveal>
+          <h2 id="support-title">Keep Aniraku free.</h2>
+          <p>Aniraku has no ads, no paid tier and one developer building it in spare time. Support is voluntary and never changes access to features.</p>
+        </div>
 
-<!-- ═══ SUPPORT ═══ -->
-<section class="section" id="support">
-  <div class="section-label"><i></i>SUPPORT</div>
-  <h2 class="section-title">Support <span>the project.</span></h2>
-  <p class="section-desc">One person builds this in their spare time. If Aniraku earned a spot on your home screen, here's how to say thanks.</p>
+        <div class="support-grid">
+          <div class="community-panel" data-reveal>
+            <h3>Community</h3>
+            <ul class="link-list">
+              <li>
+                <a href="https://discord.gg/kFajq9R9Ft" target="_blank" rel="noopener">
+                  <span class="link-name">Discord</span>
+                  <span class="link-desc">Join the community</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://t.me/aniraku_updates" target="_blank" rel="noopener">
+                  <span class="link-name">Telegram</span>
+                  <span class="link-desc">Release updates</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://github.com/Shoislam0311/TrK0" target="_blank" rel="noopener">
+                  <span class="link-name">TrK0</span>
+                  <span class="link-desc">Sister music app</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+              <li>
+                <a href="https://github.com/Aniraku/Aniraku-App/issues" target="_blank" rel="noopener">
+                  <span class="link-name">GitHub Issues</span>
+                  <span class="link-desc">Bugs and requests</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            </ul>
+            <p class="support-small">Official channels only. Maintainers will never DM you first asking for money.</p>
+          </div>
 
-  <div class="support-grid reveal">
-    <div class="support-box">
-      <div class="support-box-top"><span>PREFERRED</span><b>PATREON</b></div>
-      <p>Chip in monthly if you can — it keeps the servers up and the updates coming.</p>
-      <a href="https://patreon.com/ShoIslam" class="btn btn-primary" target="_blank" rel="noopener" style="margin-top:.8rem">Support on Patreon →</a>
-    </div>
-    <div class="support-box usdt-card">
-      <div class="support-box-top"><span class="usdt-tag">USDT</span><b class="usdt-name">BEP20 · BSC</b></div>
-      <p>Send USDT on BNB Smart Chain (BEP20) straight to the dev — no middleman, no fee to Aniraku.</p>
-      <div class="usdt-address">
-        <div><span>USDT ADDRESS · BEP20</span><b>0x4f30f37d12a55245b30e847bad3e2243d87f8377</b></div>
-        <button class="usdt-copy" type="button" data-copy-support="0x4f30f37d12a55245b30e847bad3e2243d87f8377">COPY</button>
+          <div class="support-options">
+            <div class="support-card" data-reveal>
+              <h3>Patreon</h3>
+              <p>The preferred recurring support route. It helps fund hosting, release builds, testing and maintenance.</p>
+              <a class="btn btn-primary" href="https://patreon.com/ShoIslam" target="_blank" rel="noopener">Support on Patreon <span aria-hidden="true">↗</span></a>
+            </div>
+
+            <div class="support-card" data-reveal>
+              <h3>USDT · BSC (BEP20)</h3>
+              <p>Send only USDT on BNB Smart Chain (BEP20). Any other coin or network can be lost permanently.</p>
+              <div class="usdt-address-row">
+                <code id="usdt-address">0x4f30f37d12a55245b30e847bad3e2243d87f8377</code>
+                <span class="copy-wrap">
+                  <button class="copy-btn" type="button" data-copy="usdt-address">Copy address</button>
+                  <span class="copy-status" role="status" aria-live="polite"></span>
+                </span>
+              </div>
+              <p class="support-small">What support funds: hosting, release builds and signing, test devices, CI and test coverage, open-source maintenance and documentation.</p>
+            </div>
+          </div>
+        </div>
       </div>
-      <span class="copy-msg"></span>
-      <ol class="usdt-steps">
-        <li>Open your wallet or exchange → <b>Withdraw</b></li>
-        <li>Choose <b>USDT</b> on <b>BNB Smart Chain (BEP20)</b></li>
-        <li>Paste the address above and confirm the network</li>
-      </ol>
-      <p class="usdt-warning">Send USDT on BSC (BEP20) only. Any other coin or network can be lost permanently.</p>
+    </section>
+
+    <section class="section docs" id="docs" aria-labelledby="docs-title">
+      <div class="page-container docs-grid">
+        <div class="section-head docs-head" data-reveal>
+          <h2 id="docs-title">Read the source.</h2>
+          <p>This site mirrors the repository on main. No separate wiki, no stale copies.</p>
+        </div>
+        <ul class="docs-list" data-reveal>
+          <li><a href="https://github.com/Aniraku/Aniraku-App#readme"><span>Overview</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App#how-to-install"><span>Getting started</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/PRIVACY.md"><span>Privacy</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/TERMS.md"><span>Terms</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/DMCA.md"><span>DMCA</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/SECURITY.md"><span>Security</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/SUPPORT.md"><span>Support</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/CONTRIBUTING.md"><span>Contributing</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/CHANGELOG.md"><span>Changelog</span><span aria-hidden="true">→</span></a></li>
+          <li><a href="https://github.com/Aniraku/Aniraku-App/blob/main/LICENSE"><span>License</span><span aria-hidden="true">→</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="page-container faq-grid">
+        <div class="section-head faq-head" data-reveal>
+          <h2 id="faq-title">Questions, answered.</h2>
+          <p>Short answers about installs, playback, downloads, privacy and support.</p>
+        </div>
+
+        <div class="faq-list" data-reveal>
+          <details>
+            <summary>Is this app completely free?</summary>
+            <p>Yep. No price, no premium tier, no "free*" asterisk. If you ever pay, it's a donation because you felt like it.</p>
+          </details>
+          <details>
+            <summary>Do I need an account?</summary>
+            <p>Nope. Install it and watch. An account only matters if you want your watch history and library synced.</p>
+          </details>
+          <details>
+            <summary>Does this track my data?</summary>
+            <p>No analytics, no telemetry, nothing phoning home about what you watch. Check the source if you don't believe it.</p>
+          </details>
+          <details>
+            <summary>What devices are supported?</summary>
+            <p>Anything on Android 9 or newer. Not sure which chip your phone has? Just take the universal APK.</p>
+          </details>
+          <details>
+            <summary>Which APK do I need?</summary>
+            <p>Universal contains ARM64, ARM32 and x86_64, so it works on every phone. ARM64 covers most modern phones with a smaller file; ARM32 is for older 32-bit devices. The build picker suggests one when your browser exposes enough information.</p>
+          </details>
+          <details>
+            <summary>Why isn't this on the Play Store?</summary>
+            <p>Google doesn't allow this kind of app. Direct downloads from GitHub mean you always know exactly what you're installing.</p>
+          </details>
+          <details>
+            <summary>Is this legal?</summary>
+            <p>Aniraku doesn't host a single video — it's a player that reaches public sources. Whether watching them is fine where you live is on you, so check your local laws.</p>
+          </details>
+          <details>
+            <summary>Can I contribute?</summary>
+            <p>Please do. Bug reports, translations, code — it all lives on GitHub and every bit helps.</p>
+          </details>
+          <details>
+            <summary>Do downloads actually work offline?</summary>
+            <p>Yes. Downloads are saved on your device and play with no connection at all. You can cap storage at 1, 2 or 5 GB (or leave it unlimited) and lock downloads to Wi-Fi only. Progress is tracked to the byte, and interrupted downloads resume instead of starting over.</p>
+          </details>
+          <details>
+            <summary>What is AniSkip?</summary>
+            <p>Intro and outro markers come from the stream's own chapter data plus AniSkip, matched to the episode you're watching. When an opening or ending starts, a skip button appears on the video with a countdown — one tap and you're past it. If a show has no timing data, the button simply never shows up.</p>
+          </details>
+          <details>
+            <summary>Can I import my MyAnimeList or AniList library?</summary>
+            <p>Yes. In Settings → Library Sync, connect either account to import your list and watch progress, or push your Aniraku progress back out. Import matches titles against Aniraku's catalog and tells you exactly what came across, what was already there, and what had no match.</p>
+          </details>
+          <details>
+            <summary>Why didn't I get a notification for a new episode?</summary>
+            <p>Notifications only fire for shows you've added to your list, and only after the episode is actually playable — we check the stream before sending anything. On Android 13 and newer you also have to allow notifications for Aniraku, and battery savers sometimes hold them back. Delivered alerts always land in Library → Alerts, so nothing is ever lost.</p>
+          </details>
+          <details>
+            <summary>Can I watch on my TV?</summary>
+            <p>Use Android's built-in screen mirroring or cast your whole phone to the TV — that works today. A dedicated cast button inside the app isn't planned, because screen mirroring already covers it without another moving part.</p>
+          </details>
+          <details>
+            <summary>How do I update to a new version?</summary>
+            <p>Settings → Application has a CHECK button that tells you when a newer build exists, and the download section above always links the current one. From v5.8.0 or newer the APK installs straight over the previous one, so your library and history stay put. Coming from v5.7.9 or older — including the old <code>aniraku.anine.app</code> alpha — uninstall it first; Android treats those as separate apps.</p>
+          </details>
+          <details>
+            <summary>How do I delete my account and data?</summary>
+            <p>Settings → Delete account wipes your profile, watch history, ratings, bookmarks, comments, notifications and preferences in one go. No account? Clearing history and saved titles in Settings removes what's stored on the device.</p>
+          </details>
+          <details>
+            <summary>Why is NSFW content hidden?</summary>
+            <p>It's off by default. Turning it on in Settings asks you to confirm you're 18 or older, and it only changes what the catalog search asks for — the preference itself is stored on your device. Turn it back off whenever you like.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="page-container">
+      <div class="footer-mark-wrap" aria-hidden="true">
+        <p class="footer-wordmark">ANIRAKU</p>
+      </div>
+
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <p>Aniraku is a free, open source anime app for Android.</p>
+          <p class="footer-small">Licensed under MIT. The Aniraku name and icon are not covered by the code license. Typeface: <a href="./assets/fonts/OFL-NDot.txt">NDot</a> (OFL-1.1), with Space Grotesk and Space Mono.</p>
+        </div>
+
+        <nav class="footer-col" aria-label="Product">
+          <h3>Product</h3>
+          <a href="#features">Features</a>
+          <a href="#inside">Inside</a>
+          <a href="#download">Download</a>
+          <a href="#releases">Releases</a>
+          <a href="#support">Support</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <nav class="footer-col" aria-label="Community">
+          <h3>Community</h3>
+          <a href="https://discord.gg/kFajq9R9Ft" target="_blank" rel="noopener">Discord</a>
+          <a href="https://t.me/aniraku_updates" target="_blank" rel="noopener">Telegram</a>
+          <a href="https://patreon.com/ShoIslam" target="_blank" rel="noopener">Patreon</a>
+          <a href="https://github.com/Shoislam0311/TrK0" target="_blank" rel="noopener">TrK0</a>
+        </nav>
+
+        <nav class="footer-col" aria-label="Docs">
+          <h3>Docs</h3>
+          <a href="https://github.com/Aniraku/Aniraku-App#readme" target="_blank" rel="noopener">README</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privacy</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/blob/main/TERMS.md" target="_blank" rel="noopener">Terms</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/blob/main/DMCA.md" target="_blank" rel="noopener">DMCA</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/blob/main/SECURITY.md" target="_blank" rel="noopener">Security</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/blob/main/SUPPORT.md" target="_blank" rel="noopener">Support</a>
+        </nav>
+
+        <nav class="footer-col" aria-label="Source">
+          <h3>Source</h3>
+          <a href="https://github.com/Aniraku/Aniraku-App" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/issues" target="_blank" rel="noopener">Issues</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+          <a href="https://github.com/Aniraku/Aniraku-App/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <div>
+          <p>© 2026 Aniraku contributors.</p>
+          <p class="footer-disclaimer">Not affiliated with any streaming service, AniList, MyAnimeList or other service mentioned in this repository. Provided for personal, lawful use; you are responsible for complying with third-party terms.</p>
+        </div>
+        <a class="footer-top-link" href="#top">Back to top <span aria-hidden="true">↑</span></a>
+      </div>
     </div>
-  </div>
-</section>
-
-<!-- ═══ DOCUMENTATION ═══ -->
-<section class="section" id="docs">
-  <div class="section-label"><i></i>DOCUMENTATION</div>
-  <h2 class="section-title">Read the <span>docs.</span></h2>
-  <p class="section-desc">The same docs that ship with the repo — no separate wiki to go stale.</p>
-
-  <div class="docs-grid reveal">
-    <a href="https://github.com/Aniraku/Aniraku-App#how-to-install" class="docs-link" target="_blank" rel="noopener"><span>01</span>Getting Started<i>→</i></a>
-    <a href="https://github.com/Aniraku/Aniraku-App/blob/main/PRIVACY.md" class="docs-link" target="_blank" rel="noopener"><span>02</span>Privacy Policy<i>→</i></a>
-    <a href="https://github.com/Aniraku/Aniraku-App/blob/main/TERMS.md" class="docs-link" target="_blank" rel="noopener"><span>03</span>Terms of Service<i>→</i></a>
-    <a href="https://github.com/Aniraku/Aniraku-App/blob/main/DMCA.md" class="docs-link" target="_blank" rel="noopener"><span>04</span>DMCA<i>→</i></a>
-    <a href="https://github.com/Aniraku/Aniraku-App/blob/main/SECURITY.md" class="docs-link" target="_blank" rel="noopener"><span>05</span>Security<i>→</i></a>
-    <a href="https://github.com/Aniraku/Aniraku-App/blob/main/SUPPORT.md" class="docs-link" target="_blank" rel="noopener"><span>06</span>Support<i>→</i></a>
-    <a href="https://github.com/Aniraku/Aniraku-App/blob/main/CONTRIBUTING.md" class="docs-link" target="_blank" rel="noopener"><span>07</span>Contributing<i>→</i></a>
-    <a href="https://github.com/Aniraku/Aniraku-App/blob/main/CHANGELOG.md" class="docs-link" target="_blank" rel="noopener"><span>08</span>Changelog<i>→</i></a>
-  </div>
-
-  <div class="faq reveal">
-    <details class="faq-item">
-      <summary><span>01</span><b>Is this app completely free?</b><i>+</i></summary>
-      <p>Yep. No price, no premium tier, no "free*" asterisk. If you ever pay, it's a donation because you felt like it.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>02</span><b>Do I need an account?</b><i>+</i></summary>
-      <p>Nope. Install it and watch. An account only matters if you want your watch history and library synced.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>03</span><b>Does this track my data?</b><i>+</i></summary>
-      <p>No analytics, no telemetry, nothing phoning home about what you watch. Check the source if you don't believe it.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>04</span><b>What devices are supported?</b><i>+</i></summary>
-      <p>Anything on Android 9 or newer. Not sure which chip your phone has? Just take the universal APK.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>05</span><b>Why isn't this on the Play Store?</b><i>+</i></summary>
-      <p>Google doesn't allow this kind of app. Direct downloads from GitHub mean you always know exactly what you're installing.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>06</span><b>Is this legal?</b><i>+</i></summary>
-      <p>Aniraku doesn't host a single video — it's a player that reaches public sources. Whether watching them is fine where you live is on you, so check your local laws.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>07</span><b>Can I contribute?</b><i>+</i></summary>
-      <p>Please do. Bug reports, translations, code — it all lives on GitHub and every bit helps.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>08</span><b>Do downloads actually work offline?</b><i>+</i></summary>
-      <p>Yes. Downloads are saved on your device and play with no connection at all. You can cap storage at 1, 2 or 5 GB (or leave it unlimited) and lock downloads to Wi-Fi only. Progress is tracked to the byte, and interrupted downloads resume instead of starting over.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>09</span><b>What is AniSkip?</b><i>+</i></summary>
-      <p>Intro and outro markers come from the stream's own chapter data plus AniSkip, matched to the episode you're watching. When an opening or ending starts, a skip button appears on the video with a countdown — one tap and you're past it. If a show has no timing data, the button simply never shows up.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>10</span><b>Can I import my MyAnimeList or AniList library?</b><i>+</i></summary>
-      <p>Yes. In Settings → Library Sync, connect either account to import your list and watch progress, or push your Aniraku progress back out. Import matches titles against Aniraku's catalog and tells you exactly what came across, what was already there, and what had no match.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>11</span><b>Why didn't I get a notification for a new episode?</b><i>+</i></summary>
-      <p>Notifications only fire for shows you've added to your list, and only after the episode is actually playable — we check the stream before sending anything. On Android 13 and newer you also have to allow notifications for Aniraku, and battery savers sometimes hold them back. Delivered alerts always land in Library → Alerts, so nothing is ever lost.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>12</span><b>Can I watch on my TV?</b><i>+</i></summary>
-      <p>Use Android's built-in screen mirroring or cast your whole phone to the TV — that works today. A dedicated cast button inside the app isn't planned, because screen mirroring already covers it without another moving part.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>13</span><b>How do I update to a new version?</b><i>+</i></summary>
-      <p>Settings → Application has a CHECK button that tells you when a newer build exists, and the Releases box above always links the current one. From v5.8.0 or newer the APK installs straight over the previous one, so your library and history stay put. Coming from V5.7.9 or older — including the old <code>aniraku.anine.app</code> alpha — uninstall it first; Android treats those as separate apps.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>14</span><b>How do I delete my account and data?</b><i>+</i></summary>
-      <p>Settings → Delete account wipes your profile, watch history, ratings, bookmarks, comments, notifications and preferences in one go. No account? Clearing history and saved titles in Settings removes what's stored on the device.</p>
-    </details>
-    <details class="faq-item">
-      <summary><span>15</span><b>Why is NSFW content hidden?</b><i>+</i></summary>
-      <p>It's off by default. Turning it on in Settings asks you to confirm you're 18 or older, and it only changes what the catalog search asks for — the preference itself is stored on your device. Turn it back off whenever you like.</p>
-    </details>
-  </div>
-</section>
-</main>
-
-<!-- ═══ FOOTER ═══ -->
-<footer class="footer">
-  <span>© 2026 Aniraku · <em>aniraku.anime.app</em> · Not affiliated with any streaming service.</span>
-  <a href="https://github.com/Aniraku/Aniraku-App" target="_blank" rel="noopener">GitHub</a>
-</footer>
-
-<!-- ═══ MOBILE DOCK ═══ -->
-<nav class="dock" aria-label="Mobile">
-  <a href="#top" class="active"><span>⌂</span></a>
-  <a href="#app"><span>◎</span></a>
-  <a href="#download"><span>↓</span></a>
-  <a href="#support"><span>?</span></a>
-</nav>
-
-<!-- ═══ SUPPORT MODAL ═══ -->
-<div class="modal" id="support-prompt" role="dialog" aria-label="Support">
-  <div class="modal-sheet">
-    <div class="modal-head">
-      <span>SUPPORT</span>
-      <button class="modal-close" type="button" aria-label="Close">×</button>
-    </div>
-    <h2>Support the project</h2>
-    <p>One dev, spare hours, real server bills. Anything you send goes straight into keeping Aniraku alive.</p>
-    <a href="https://patreon.com/ShoIslam" class="btn btn-primary" target="_blank" rel="noopener">Support on Patreon →</a>
-    <div class="usdt-address" style="margin-top:1rem">
-      <div><span>USDT ADDRESS · BEP20 (BSC)</span><b>0x4f30f37d12a55245b30e847bad3e2243d87f8377</b></div>
-      <button class="usdt-copy" type="button" data-copy-support="0x4f30f37d12a55245b30e847bad3e2243d87f8377">COPY</button>
-    </div>
-    <span class="copy-msg"></span>
-    <p class="usdt-warning">Send USDT on BSC (BEP20) only. Any other coin or network can be lost permanently.</p>
-    <button class="modal-later" type="button" data-support-prompt-dismiss style="margin-top:1rem">ASK AGAIN IN 7 DAYS</button>
-  </div>
-</div>
-
-<script src="app.js"></script>
+  </footer>
 </body>
 </html>

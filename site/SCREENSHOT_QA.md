@@ -8,16 +8,16 @@ All captures are real Android renders from **Aniraku V5.8.10.2** (`app.config.ts
 
 | File         | Caption (as used in `index.html`) | Section shown                            | Status                                                          |
 | ------------ | --------------------------------- | ---------------------------------------- | --------------------------------------------------------------- |
-| `home.jpg`   | Home / Discover                   | Home tab — hero, Continue Watching, Trending | Live — also used by `README.md`                              |
-| `catalog.jpg`| Search / Find it                  | **Search tab** (filters, top searches, trending grid) | Live — also used by `README.md`. Filename says catalog; caption must say Search |
-| `watch.jpg`  | Schedule / Next 7 days            | **Schedule tab** (7-day episode list, air times, reminders) | Live. Filename says watch; caption must say Schedule       |
-| `library.jpg`| Library / My list                 | Library → Saved — status chips, offline filter, sort | Live                                                  |
-| `history.jpg`| History / Resume                  | Library → History — per-episode progress, resume, delete | Live                                                |
-| `alerts.jpg` | Alerts / Episode feed             | Library → Alerts — unread feed, mark all read | Live                                                      |
-| `profile.jpg`| Profile / Your space              | Profile — account, watch stats, top anime | Live                                                      |
+| `home.jpg`   | Home                              | Home tab — hero, Continue Watching, Trending | Live — showcase tab; also used by `README.md`                |
+| `catalog.jpg`| Search                            | **Search tab** (filters, top searches, trending grid) | Live — showcase tab; also used by `README.md`. Caption says Search |
+| `watch.jpg`  | Schedule                          | **Schedule tab** (7-day episode list, air times, reminders) | Live — showcase tab. Caption says Schedule                 |
+| `library.jpg`| Library                           | Library → Saved — status chips, offline filter, sort | Live — showcase tab                                    |
+| `history.jpg`| History                           | Library → History — per-episode progress, resume, delete | Live — reserved, not currently shown                   |
+| `alerts.jpg` | Alerts                            | Library → Alerts — unread feed, mark all read | Live — showcase tab                                      |
+| `profile.jpg`| Profile                           | Profile — account, watch stats, top anime | Live — reserved, not currently shown                       |
 | `avatar.jpg` | Profile / Avatars                 | Profile with the avatar picker expanded (preset grid) | Live, **not currently used** on the site. Wire it in only with an avatar-specific caption |
-| `setting.jpg`| Settings / Control room           | Settings — session, avatar, app version, NSFW, notifications, sync | Live                                          |
-| `random.jpg` | Random / Surprise me              | Random tab — single pick with genres and VIEW ANIME | Live                                               |
+| `setting.jpg`| Settings                          | Settings — session, avatar, app version, NSFW, notifications, sync | Live — showcase tab                          |
+| `random.jpg` | Random                            | Random tab — single pick with genres and VIEW ANIME | Live — reserved, not currently shown                |
 
 No mockups, no generated imagery, and no captures of removed screens (the old detail and fullscreen-player shots are gone; there is no trailer screen in V5.8.10.2).
 
