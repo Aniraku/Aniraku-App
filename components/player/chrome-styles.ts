@@ -210,7 +210,6 @@ export const chrome = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "rgba(0,0,0,0.75)",
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 8,
