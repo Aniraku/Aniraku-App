@@ -2789,7 +2789,6 @@ export default function WatchScreen() {
       /> : (embedSource && !error) ? null : <View style={styles.videoPlaceholder}>
         {loadingServers ? <ProviderDiscoveryLoader attempt={serverAttempt} /> : loadingStream ? <View style={styles.thumbnailLoading}>
           <Image source={{ uri: selectedEpisode?.thumbnail || watchBackdrop || image || "" }} style={StyleSheet.absoluteFillObject} contentFit="cover" cachePolicy="memory-disk" />
-          <View style={styles.thumbnailLoadingShade} />
           <View style={styles.thumbnailLoadingContent}><View style={styles.thumbnailPlay}><Play size={18} color={nothing.black} weight="fill" /></View><Text style={styles.thumbnailEpisode}>{`Episode ${episode}`}</Text><Text numberOfLines={2} style={styles.thumbnailTitle}>{selectedEpisode?.title || title}</Text><Text style={styles.thumbnailStatus}>Starting video</Text></View>
         </View> : error ? <Text style={styles.errorText}>{error}</Text> : <Text style={styles.placeholderText}>Preparing video</Text>}
       </View>}
@@ -2807,7 +2806,7 @@ export default function WatchScreen() {
       {/* Center buffering veil — visible with chrome hidden too, so buffering
           never reads as "frozen". */}
       {source && buffering && !embedSource ? (
-        <View pointerEvents="none" style={styles.bufferingVeil}>
+        <View pointerEvents="none" style={[styles.bufferingVeil, Platform.OS === "android" && styles.androidBufferingVeil]}>
           <ActivityIndicator size="large" color={nothing.white} />
         </View>
       ) : null}
@@ -2886,10 +2885,7 @@ export default function WatchScreen() {
           on the gesture layer. pointerEvents switches with visibility, so
           buttons still win hit-test when chrome is up. */}
       {source && controlsRendered ? (
-        <Animated.View style={[styles.controlsBackdrop, manualFullscreen && styles.controlsBackdropFullscreen, { opacity: controlsOpacity }]} pointerEvents={showControls && !playerLocked ? "box-none" : "none"}>
-          {/* No edge scrims: the solid bands left hard black lines across
-              the picture whenever chrome was visible. The uniform backdrop
-              dim above is the only darkening. */}
+        <Animated.View style={[styles.controlsBackdrop, Platform.OS === "android" && styles.androidControlsBackdrop, manualFullscreen && styles.controlsBackdropFullscreen, { opacity: controlsOpacity }]} pointerEvents={showControls && !playerLocked ? "box-none" : "none"}>
           {/* TOP BAR */}
           <View style={styles.topBar}>
             <Pressable onPress={() => { if (manualFullscreen) exitFullscreen(); else router.back(); }} accessibilityRole="button" accessibilityLabel="Go back" style={styles.iconButton} hitSlop={10}>
@@ -3353,11 +3349,11 @@ const styles = StyleSheet.create({
   videoShell: { width: "100%", aspectRatio: 16 / 9, backgroundColor: nothing.black, overflow: "hidden", position: "relative" },
   video: { flex: 1 },
   gestureOverlay: { ...StyleSheet.absoluteFillObject, zIndex: 2 },
-  embedChrome: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8, backgroundColor: "rgba(0,0,0,0.55)" },
+  embedChrome: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 5, flexDirection: "row", alignItems: "center", paddingHorizontal: 10, paddingVertical: 8 },
   embedFrame: { ...StyleSheet.absoluteFillObject, zIndex: 3, justifyContent: "space-between", paddingHorizontal: 8, paddingVertical: 6 },
   embedChromeGroup: { ...StyleSheet.absoluteFillObject, justifyContent: "space-between", paddingHorizontal: 8, paddingVertical: 6 },
   embedHiddenToggle: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-start", alignItems: "flex-end", paddingHorizontal: 8, paddingVertical: 6 },
-  embedShowButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", justifyContent: "center", alignItems: "center" },
+  embedShowButton: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", justifyContent: "center", alignItems: "center" },
   playerTitleWrap: { flex: 1, flexShrink: 1 },
   embedTopBar: { flexDirection: "row", alignItems: "center", flexWrap: "nowrap", width: "100%" },
   embedBottomDeck: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
@@ -3366,15 +3362,13 @@ const styles = StyleSheet.create({
   miniProgress: { position: "absolute", left: 0, right: 0, bottom: 0, height: 2, backgroundColor: "rgba(255,255,255,0.22)", zIndex: 2 },
   miniProgressBuffered: { position: "absolute", top: 0, left: 0, bottom: 0, backgroundColor: "rgba(255,255,255,0.55)" },
   miniProgressPlayed: { position: "absolute", top: 0, left: 0, bottom: 0, backgroundColor: nothing.red },
-  statusToast: { position: "absolute", bottom: 28, alignSelf: "center", zIndex: 14, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.82)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
+  statusToast: { position: "absolute", bottom: 28, alignSelf: "center", zIndex: 14, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   statusToastText: { color: nothing.white, fontSize: 11, fontWeight: "600", letterSpacing: 0.2 },
   subtitleWrapper: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-end", alignItems: "center", paddingBottom: 68, zIndex: 1 },
   subtitleWrapperWithControls: { paddingBottom: 144 },
   subtitleWrapperFullscreen: { paddingBottom: 24 },
-  // Translucent backdrop so the control layer over ExoPlayer's SurfaceView
-  // doesn't render as a black overlay on Android (transparent overlays over
-  // SurfaceView render black on many devices).
-  controlsBackdrop: { ...StyleSheet.absoluteFillObject, zIndex: 3, justifyContent: "space-between", paddingHorizontal: 8, paddingVertical: 6, backgroundColor: "rgba(0,0,0,0.35)" },
+  controlsBackdrop: { ...StyleSheet.absoluteFillObject, zIndex: 3, justifyContent: "space-between", paddingHorizontal: 8, paddingVertical: 6 },
+  androidControlsBackdrop: { backgroundColor: "rgba(0,0,0,0.35)" },
   controlsBackdropFullscreen: { paddingHorizontal: 20, paddingVertical: 12 },
   topBar: { flexDirection: "row", alignItems: "center", flexWrap: "nowrap", width: "100%" },
   playerTitle: { flex: 1, flexShrink: 1, color: nothing.white, fontSize: 13, fontWeight: "600", marginLeft: 8, marginRight: 6 },
@@ -3394,7 +3388,7 @@ const styles = StyleSheet.create({
   progressTrackThick: { height: 3, borderRadius: 1.5 },
   scrubberKnob: { position: "absolute", width: 10, height: 10, borderRadius: 5, backgroundColor: nothing.white, marginLeft: -5, top: 3, elevation: 3 },
   scrubberKnobActive: { width: 14, height: 14, borderRadius: 7, marginLeft: -7, top: 1 },
-  dragPreview: { position: "absolute", top: -28, marginLeft: -24, backgroundColor: "rgba(0,0,0,0.85)", borderRadius: 5, paddingHorizontal: 7, paddingVertical: 3 },
+  dragPreview: { position: "absolute", top: -28, marginLeft: -24, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 3 },
   dragPreviewText: { color: nothing.white, fontSize: 11, fontWeight: "700", fontVariant: ["tabular-nums"] },
   actionRail: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "nowrap", width: "100%" },
   railSide: { flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 },
@@ -3405,17 +3399,17 @@ const styles = StyleSheet.create({
   downloadBtn: { width: 32, height: 32, justifyContent: "center", alignItems: "center", flexShrink: 0, gap: 0 },
   bigPlayButton: { width: 48, height: 48, borderRadius: 24, backgroundColor: nothing.white, justifyContent: "center", alignItems: "center", flexShrink: 0, marginHorizontal: 4 },
   bigPlayButtonFullscreen: { width: 56, height: 56, borderRadius: 28 },
-  hudBadge: { position: "absolute", top: 20, alignSelf: "center", backgroundColor: "rgba(0,0,0,0.75)", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 5, zIndex: 10 },
-  hudPill: { position: "absolute", alignSelf: "center", backgroundColor: "rgba(0,0,0,0.8)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 8, zIndex: 10 },
+  hudBadge: { position: "absolute", top: 20, alignSelf: "center", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 5, zIndex: 10 },
+  hudPill: { position: "absolute", alignSelf: "center", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 8, zIndex: 10 },
   hudText: { color: nothing.white, fontSize: 12, fontWeight: "700" },
   doubleTapOverlay: { position: "absolute", top: "32%", alignItems: "center", justifyContent: "center", zIndex: 12 },
   doubleTapText: { color: nothing.white, fontSize: 12, fontWeight: "800", marginTop: 3 },
-  seekHud: { position: "absolute", top: "38%", alignSelf: "center", alignItems: "center", gap: 2, zIndex: 13, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.78)", borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
+  seekHud: { position: "absolute", top: "38%", alignSelf: "center", alignItems: "center", gap: 2, zIndex: 13, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.14)" },
   seekHudDelta: { color: nothing.white, fontSize: 18, fontWeight: "900", letterSpacing: -0.3 },
   seekHudTime: { color: nothing.muted, fontFamily: "monospace", fontSize: 11, fontWeight: "700" },
   chapterMarker: { position: "absolute", height: 2, backgroundColor: nothing.white, borderRadius: 1, top: 7 },
   skipButtonOverlay: { position: "absolute", bottom: 120, right: 12, backgroundColor: "rgba(255,255,255,0.92)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, flexDirection: "row", alignItems: "center", gap: 4, zIndex: 15, elevation: 6, shadowColor: nothing.black, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 8 },
-  upNextCard: { position: "absolute", bottom: 120, right: 12, zIndex: 15, elevation: 6, flexDirection: "row", gap: 8, alignItems: "center", maxWidth: 260, backgroundColor: "rgba(9,9,9,0.88)", borderRadius: 8, padding: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
+  upNextCard: { position: "absolute", bottom: 120, right: 12, zIndex: 15, elevation: 6, flexDirection: "row", gap: 8, alignItems: "center", maxWidth: 260, borderRadius: 8, padding: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.12)" },
   upNextPoster: { width: 44, height: 62, borderRadius: 4, backgroundColor: nothing.raised },
   upNextCopy: { flex: 1, gap: 3 },
   upNextKicker: { color: nothing.red, fontSize: 11, fontWeight: "800", letterSpacing: 0.6, fontVariant: ["tabular-nums"] },
@@ -3426,14 +3420,12 @@ const styles = StyleSheet.create({
   upNextDismiss: { width: 30, height: 30, alignItems: "center", justifyContent: "center", borderRadius: 4 },
   skipButtonText: { color: nothing.black, fontSize: 11, fontWeight: "800", letterSpacing: 0.3, textTransform: "uppercase" },
   skipCountdown: { color: nothing.muted, fontSize: 11, fontWeight: "700", letterSpacing: 0.2 },
-  lockedPill: { position: "absolute", bottom: 32, alignSelf: "center", backgroundColor: "rgba(0,0,0,0.8)", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", zIndex: 15 },
+  lockedPill: { position: "absolute", bottom: 32, alignSelf: "center", paddingHorizontal: 14, paddingVertical: 7, borderRadius: 8, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.15)", zIndex: 15 },
   lockedPillArmed: { borderColor: nothing.red },
-  // Transparent overlays over ExoPlayer's SurfaceView render black on Android
-  // during buffering — an explicit backdrop keeps the veil from reading as a
-  // dead black screen.
-  bufferingVeil: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", zIndex: 2, backgroundColor: "rgba(0,0,0,0.40)" },
+  bufferingVeil: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", zIndex: 2 },
+  androidBufferingVeil: { backgroundColor: "rgba(0,0,0,0.40)" },
   lockedText: { color: nothing.white, fontSize: 11, fontWeight: "600" },
-  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.8)", justifyContent: "flex-end" },
+  modalBackdrop: { flex: 1, justifyContent: "flex-end" },
   modalSheet: { backgroundColor: "rgba(9,9,9,0.96)", borderTopLeftRadius: 2, borderTopRightRadius: 2, padding: 14, gap: 1, borderWidth: 1, borderColor: "rgba(255,255,255,0.06)" },
   modalTitle: { color: nothing.white, fontSize: 12, fontWeight: "800", letterSpacing: 0.3, marginBottom: 4, textTransform: "uppercase" },
   modalItem: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.04)" },
@@ -3460,8 +3452,7 @@ const styles = StyleSheet.create({
   contextActions: { alignSelf: "flex-end", alignItems: "flex-end", gap: 4 },
   videoPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: nothing.black },
   thumbnailLoading: { ...StyleSheet.absoluteFillObject, overflow: "hidden", justifyContent: "flex-end", backgroundColor: nothing.black },
-  thumbnailLoadingShade: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(0,0,0,0.32)" },
-  thumbnailLoadingContent: { zIndex: 1, gap: 6, padding: 14, paddingTop: 48, backgroundColor: "rgba(9,9,9,0.68)" },
+  thumbnailLoadingContent: { zIndex: 1, gap: 6, padding: 14, paddingTop: 48 },
   thumbnailPlay: { width: 34, height: 34, alignItems: "center", justifyContent: "center", backgroundColor: nothing.white, borderRadius: 4 },
   thumbnailEpisode: { color: nothing.muted, fontSize: 11, fontWeight: "800", letterSpacing: 0.5 },
   thumbnailTitle: { color: nothing.white, fontSize: 14, lineHeight: 18, fontWeight: "900" },
@@ -3498,7 +3489,7 @@ const styles = StyleSheet.create({
   th3EpRowTextActive: { color: nothing.red, fontWeight: "800" },
   th3EpRowFiller: { color: nothing.dim },
   th3EpRowDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: nothing.red },
-  resumeBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.7)" },
+  resumeBtn: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 6 },
   resumeBtnText: { color: nothing.white, fontSize: 11, fontWeight: "800", letterSpacing: 0.3 },
   lockedRow: { flex: 1, alignItems: "flex-end", justifyContent: "center" },
   errorBtnRow: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
