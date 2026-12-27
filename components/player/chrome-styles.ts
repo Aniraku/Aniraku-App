@@ -215,6 +215,11 @@ export const chrome = StyleSheet.create({
     borderRadius: 8,
   },
   badge2xText: {
+    // The badge floats on the picture (no dark pill), so the text carries
+    // its own shadow for contrast on bright scenes.
+    textShadowColor: "rgba(0,0,0,0.85)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
     color: "#FFF",
     fontSize: 12,
     fontWeight: "700",
