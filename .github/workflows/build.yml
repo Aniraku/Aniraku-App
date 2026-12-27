@@ -9,7 +9,7 @@ on:
       tag:
         description: "Release tag to build (must match the version in app.config.ts)"
         required: false
-        default: "v5.9.6"
+        default: "v5.9.7"
 
 env:
   RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -180,32 +180,29 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.RELEASE_TAG }}
-          name: Aniraku V5.9.6
+          name: Aniraku V5.9.7
           draft: false
           prerelease: false
           body: |
-            ## V5.9.6 — touch-seek fixed, black overlay lines gone
+            ## V5.9.7 — cleaner player chrome, site rebuilt
 
-            Three builds for full coverage (Android 9+). The universal APK contains all architectures. **Installs directly over v5.9.5 — same signing key, no uninstall needed.**
+            Three builds for full coverage (Android 9+). The universal APK contains all architectures. **Installs directly over v5.9.6 — same signing key, no uninstall needed.**
 
-            - `aniraku-v5.9.6-arm64.apk` — modern (64-bit) devices
-            - `aniraku-v5.9.6-arm32.apk` — older / budget (32-bit) devices
-            - `aniraku-v5.9.6-universal.apk` — every device
+            - `aniraku-v5.9.7-arm64.apk` — modern (64-bit) devices
+            - `aniraku-v5.9.7-arm32.apk` — older / budget (32-bit) devices
+            - `aniraku-v5.9.7-universal.apk` — every device
 
-            ### Fixed
-            - **Touch-seek no longer restarts the episode at 0:00** — scrubbing far ahead (seek bar or swipe) sometimes hit a streaming hiccup while the new position buffered, and playback recovery threw away your place and restarted from the opening. Every recovery path (segment-pool demotion, proxy retry, variant refresh, server failover) now lands back on the position you scrubbed to. The ±10s buttons and Resume pill are covered too.
-            - **Tap-to-seek lands where you tap** — tapping the timeline without dragging used to seek to a stale position; the release point is now authoritative, and the time label follows your finger through buffering instead of freezing.
-            - **Black lines across the video are gone** — the player's stacked top/bottom scrim bands left hard-edged stripes over the picture whenever controls were visible. Removed from the native and embed players; a light uniform dim remains behind controls for readability.
+            ### Changed
+            - **Watch screen de-slopped** — every decorative dark backdrop is gone from the player: control chrome, scrub HUDs, toasts, embed frame, loading poster and the panel backdrop now float directly on the picture. The Android-only SurfaceView tints stay exactly where the platform needs them, so playback never renders black. *(Contributed by @jhondrheydacudao — PR #2.)*
+            - **Overlay text stays legible without the boxes** — the scrub HUD, timeline preview, status toast, Up-Next card, locked pill, Resume button, loading copy and the 2X badge carry a soft text shadow, so white text survives bright scenes instead of vanishing.
+            - **Website rebuilt as a live download hub** — aniraku.tech now ships a single-page NDot-type download page with the live release console (version + ABI picker), a real-capture showcase, release archive, support, docs and FAQ. `site/releases.json` regenerates on every release.
 
-            ### Server
-            - **Verify-email rate limit is now database-backed** — 60 checks/min/IP enforced across all backend instances (was per-instance memory, which reset on scale-out). Fails open, so availability never depends on it. No app action needed.
-
-            ### Also included from v5.9.5 / v5.9.4
-            - Discord and Telegram on Home (header, Community section) and Profile
-            - Private avatar uploads (owner-only Supabase bucket, 512px JPEG, 2 MB cap)
-            - USDT (BEP20) support replacing Binance Pay
-            - Horizontal scrub gestures, per-episode downloads, episode-exact push links
-            - Sign-up hardening: confirm password, strength meter, unverified-email checklist, persistent resend cooldown
+            ### Also included from v5.9.6 / v5.9.5
+            - Touch-seek fix: scrubbing far ahead no longer restarts the episode at 0:00 after a playback hiccup
+            - Tap-to-seek lands where you tap; the time label follows your finger while buffering
+            - No black stripes across the video; the ±10s buttons and Resume pill keep your position through recovery
+            - Verify-email rate limit is database-backed (60/min/IP across all backend instances)
+            - Discord and Telegram on Home and Profile; private avatar uploads; USDT (BEP20) support; per-episode downloads; episode-exact push links
 
             Found a bug or a missing anime? Mail **sho.islam0311@proton.me** — it directly shapes the next release.
           files: ./artifacts/*.apk

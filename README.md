@@ -34,7 +34,7 @@
 <br>
 
 > [!IMPORTANT]
-> **v5.9.6 is the current release** — touch-seek fixed: scrubbing far ahead no longer restarts the episode at 0:00 when playback recovers from a hiccup, tap-to-seek lands where you tap, and the black overlay lines over the video are gone. Includes v5.9.5's community placement (Discord/Telegram on Home and Profile) and all v5.9.4 features: USDT (BEP20) support, private avatar uploads, per-episode downloads, episode-precise push links, and the hardened sign-up flow. Installs directly over v5.9.5.
+> **v5.9.7 is the current release** — the player loses its dark boxes: control chrome, HUDs, toasts, the Up-Next card and the loading poster float directly on the picture, with text shadows keeping them readable on bright scenes. The website is rebuilt as a live download hub with an ABI picker and release archive. Includes v5.9.6's touch-seek fix and v5.9.5's community placement. Installs directly over v5.9.6.
 
 > [!CAUTION]
 >If it has saved you time, a small donation keeps it up. And the library keeps growing — **missing an anime?** Email [`sho.islam0311@proton.me`](mailto:sho.islam0311@proton.me) and it'll get added.

@@ -1,7 +1,24 @@
 {
-  "version": 15,
-  "updated": "2026-12-14",
+  "version": 16,
+  "updated": "2026-12-27",
   "announcements": [
+    {
+      "id": "v5-9-7-player-chrome",
+      "tag": "Player refresh",
+      "title": "V5.9.7 — the player loses its dark boxes",
+      "banner": "The dark backdrops around the player's controls, HUDs, toasts and Up-Next card are gone — every overlay now floats directly on the picture, with soft text shadows keeping it readable on bright scenes. The website is also rebuilt as a live download hub.",
+      "body": [
+        "- **No more dark boxes** — control chrome, the scrub and double-tap HUDs, the download toast, the Up-Next card, the locked pill, the Resume button, the loading poster and the panel backdrop no longer carry their own black backing. They float on the video like a modern player should.\n- **Still readable on bright scenes** — the overlay text carries a soft shadow, so white labels survive a white sky. Android keeps its SurfaceView tints where the platform needs them, so playback never flashes black.\n- **Website rebuilt** — aniraku.tech is now a single-page download hub with a live release console (version + ABI picker), a real-capture showcase, release archive, support, docs and FAQ.",
+        "Contributed with thanks by @jhondrheydacudao (PR #2).\n\nInstall straight over V5.9.6 — same signing key, no uninstall needed. Your account, library, history, and downloaded files are untouched.\n\nFound a bug or a missing anime? Mail sho.islam0311@proton.me — it directly shapes the next release."
+      ],
+      "date": "2026-12-27",
+      "ctaLabel": "View release",
+      "ctaWeb": "https://github.com/Aniraku/Aniraku-App/releases/latest",
+      "email": "sho.islam0311@proton.me",
+      "emailLabel": "Mail me anything — seriously",
+      "pinned": true,
+      "active": true
+    },
     {
       "id": "v5-9-6-touch-seek",
       "tag": "Player fix",
@@ -16,7 +33,7 @@
       "ctaWeb": "https://github.com/Aniraku/Aniraku-App/releases/latest",
       "email": "sho.islam0311@proton.me",
       "emailLabel": "Mail me anything — seriously",
-      "pinned": true,
+      "pinned": false,
       "active": true
     },
     {
