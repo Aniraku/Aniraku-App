@@ -195,7 +195,7 @@ jobs:
             ### Changed
             - **Watch screen de-slopped** — every decorative dark backdrop is gone from the player: control chrome, scrub HUDs, toasts, embed frame, loading poster and the panel backdrop now float directly on the picture. The Android-only SurfaceView tints stay exactly where the platform needs them, so playback never renders black. *(Contributed by @jhondrheydacudao — PR #2.)*
             - **Overlay text stays legible without the boxes** — the scrub HUD, timeline preview, status toast, Up-Next card, locked pill, Resume button, loading copy and the 2X badge carry a soft text shadow, so white text survives bright scenes instead of vanishing.
-            - **Website rebuilt as a live download hub** — aniraku.tech now ships a single-page NDot-type download page with the live release console (version + ABI picker), a real-capture showcase, release archive, support, docs and FAQ. `site/releases.json` regenerates on every release.
+            - **Website rebuilt as a live download hub** — [Aniraku-App](https://aniraku.github.io/Aniraku-App/) ships a single-page NDot-type download page with the live release console (version + ABI picker), a real-capture showcase, release archive, support, docs and FAQ. `site/releases.json` regenerates on every release.
 
             ### Also included from v5.9.6 / v5.9.5
             - Touch-seek fix: scrubbing far ahead no longer restarts the episode at 0:00 after a playback hiccup

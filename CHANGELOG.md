@@ -11,7 +11,7 @@ This is the public record of meaningful native Android releases. For the current
 ### Changed
 - **Watch screen de-slopped** (contributed by **@jhondrheydacudao**, PR #2): every decorative dark backdrop is gone from the player — control chrome, scrub HUDs, toasts, embed frame, loading poster and the panel backdrop now float directly on the picture. The Android-only SurfaceView tints stay exactly where the platform needs them, so playback still never renders black.
 - **Overlay text stays legible without the boxes**: the scrub HUD, timeline preview, status toast, Up-Next card, locked pill, Resume button, loading copy, and the 2X badge carry a soft text shadow now, so white text survives bright scenes instead of vanishing.
-- **Website rebuilt as a live download hub**: aniraku.tech now ships a single-page NDot-type download page with the live release console (version + ABI picker), a real-capture showcase, release archive, support, docs and FAQ. `site/releases.json` regenerates on every release, and Pages refreshes after each successful build.
+- **Website rebuilt as a live download hub**: the GitHub Pages site (`aniraku.github.io/Aniraku-App/`) ships a single-page NDot-type download page with the live release console (version + ABI picker), a real-capture showcase, release archive, support, docs and FAQ. `site/releases.json` regenerates on every release, and Pages refreshes after each successful build.
 
 ### Note
 - Installs directly over v5.9.6 — same signing key, no uninstall needed. No data changes, no new permissions. Includes all v5.9.6 fixes (touch-seek, no black lines) and v5.9.5's community placement.
