@@ -3362,7 +3362,7 @@ const styles = StyleSheet.create({
   embedFrame: { ...StyleSheet.absoluteFillObject, zIndex: 3, justifyContent: "space-between", paddingHorizontal: 8, paddingVertical: 6 },
   embedChromeGroup: { ...StyleSheet.absoluteFillObject, justifyContent: "space-between", paddingHorizontal: 8, paddingVertical: 6 },
   embedHiddenToggle: { ...StyleSheet.absoluteFillObject, justifyContent: "flex-start", alignItems: "flex-end", paddingHorizontal: 8, paddingVertical: 6 },
-  embedShowButton: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", justifyContent: "center", alignItems: "center" },
+  embedShowButton: { width: 30, height: 30, borderRadius: 15, backgroundColor: "rgba(0,0,0,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.2)", justifyContent: "center", alignItems: "center" },
   playerTitleWrap: { flex: 1, flexShrink: 1 },
   embedTopBar: { flexDirection: "row", alignItems: "center", flexWrap: "nowrap", width: "100%" },
   embedBottomDeck: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", width: "100%" },
