@@ -47,9 +47,9 @@ assert.match(script, /"-universal\.apk"|-\$\{info\.slug\}\.apk/);
 // ─── Release data: generated releases.json -> API -> baked fallback ───
 assert.match(script, /fetch\("\.\/releases\.json"\)/);
 assert.match(script, /FALLBACK_RELEASE/);
-assert.ok(script.includes("aniraku-v5.9.6-universal.apk"));
-assert.ok(script.includes("aniraku-v5.9.6-arm64.apk"));
-assert.ok(script.includes("aniraku-v5.9.6-arm32.apk"));
+assert.ok(script.includes("aniraku-v5.9.7-universal.apk"));
+assert.ok(script.includes("aniraku-v5.9.7-arm64.apk"));
+assert.ok(script.includes("aniraku-v5.9.7-arm32.apk"));
 assert.ok(script.includes("archive-older"));
 assert.ok(script.includes("archive-toggle"));
 assert.ok(styles.includes(".archive-older"));

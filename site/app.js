@@ -14,28 +14,28 @@
 
   // Baked fallback so downloads work when live release data is unavailable (for example API rate limits).
   const FALLBACK_RELEASE = {
-    tag_name: "v5.9.6",
-    name: "Aniraku V5.9.6",
-    html_url: "https://github.com/Aniraku/Aniraku-App/releases/tag/v5.9.6",
-    published_at: "2026-12-14T12:29:01Z",
+    tag_name: "v5.9.7",
+    name: "Aniraku V5.9.7",
+    html_url: "https://github.com/Aniraku/Aniraku-App/releases/tag/v5.9.7",
+    published_at: "2026-12-27T05:47:12Z",
     prerelease: false,
     draft: false,
-    body: "touch-seek fixed: scrubbing far ahead no longer restarts the episode at 0:00 when playback recovers from a hiccup, tap-to-seek lands where you tap, and the black overlay lines over the video are gone.",
+    body: "cleaner player chrome: dark backdrops removed from the player's controls, HUDs, toasts and Up-Next card, with soft text shadows keeping them readable on bright scenes.",
     assets: [
       {
-        name: "aniraku-v5.9.6-arm32.apk",
-        size: 34558630,
-        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-arm32.apk",
+        name: "aniraku-v5.9.7-arm32.apk",
+        size: 34558730,
+        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.7/aniraku-v5.9.7-arm32.apk",
       },
       {
-        name: "aniraku-v5.9.6-arm64.apk",
-        size: 38772480,
-        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-arm64.apk",
+        name: "aniraku-v5.9.7-arm64.apk",
+        size: 38772580,
+        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.7/aniraku-v5.9.7-arm64.apk",
       },
       {
-        name: "aniraku-v5.9.6-universal.apk",
-        size: 63950579,
-        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.6/aniraku-v5.9.6-universal.apk",
+        name: "aniraku-v5.9.7-universal.apk",
+        size: 63950679,
+        browser_download_url: "https://github.com/Aniraku/Aniraku-App/releases/download/v5.9.7/aniraku-v5.9.7-universal.apk",
       },
     ],
   };
